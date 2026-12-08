@@ -1,0 +1,7 @@
+# Local-only: stands in for the Cloudflare tunnel ingress (same-origin routing on :8090)
+services:
+  proxy:
+    image: nginx:alpine
+    ports: ["127.0.0.1:8090:80"]
+    volumes: ["./nginx.local-proxy.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [web, api]

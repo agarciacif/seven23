@@ -1,0 +1,12 @@
+# For a cloudflared running on the host (published ports on 127.0.0.1).
+# Replace seven23.example.com with your DOMAIN. In compose with --profile tunnel, configure the same
+# ingress in the Zero Trust dashboard instead and use service names (http://api:8000, http://web:80).
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: seven23.example.com
+    path: ^/api/
+    service: http://127.0.0.1:8000
+  - hostname: seven23.example.com
+    service: http://127.0.0.1:8080
+  - service: http_status:404
