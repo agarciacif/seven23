@@ -9,6 +9,7 @@ import {
 
 import { fuzzyFilter } from "../components/search/utils";
 import { stringToDate } from "../utils/date";
+import { changeIncomes, untilEndOfToday } from "../utils/changeIncome";
 
 onmessage = function (event) {
   // Action object is the on generated in action object
@@ -17,6 +18,8 @@ onmessage = function (event) {
 
   var { transactions, nomadlist, begin, end, category, categoriesToExclude } =
     action;
+  // Exchanges into the main currency count as incomes (stats only)
+  const extraIncomes = changeIncomes(action.changes, action.currency);
   var list;
 
   if (!transactions) {
@@ -32,12 +35,16 @@ onmessage = function (event) {
   switch (action.type) {
     case STATISTICS_DASHBOARD: {
       list = transactions;
-      const stats = generateStatistics(list, action);
+      // All-time totals only count what happened up to today
+      const stats = generateStatistics(
+        untilEndOfToday(list.concat(extraIncomes)),
+        action,
+      );
       postMessage({
         uuid,
         type: action.type,
         transactions: list,
-        currentYear: generateCurrentYear(transactions, action),
+        currentYear: generateCurrentYear(list.concat(extraIncomes), action),
         trend7: generateTrends(transactions, 7),
         trend30: generateTrends(transactions, 30),
         stats: stats,
@@ -48,21 +55,29 @@ onmessage = function (event) {
     }
     case STATISTICS_VIEWER: {
       list = transactions.filter(
-        (transaction) => transaction.date >= begin && transaction.date <= end
+        (transaction) => transaction.date >= begin && transaction.date <= end,
       );
       postMessage({
         uuid,
         type: action.type,
         transactions: list,
-        currentYear: generateCurrentYear(transactions, action),
-        stats: generateStatistics(list, action),
+        currentYear: generateCurrentYear(
+          transactions.concat(extraIncomes),
+          action,
+        ),
+        stats: generateStatistics(
+          list.concat(
+            extraIncomes.filter((i) => i.date >= begin && i.date <= end),
+          ),
+          action,
+        ),
         pendings: list.filter((t) => t.isPending),
       });
       break;
     }
     case STATISTICS_PER_DATE: {
       list = transactions.filter(
-        (transaction) => transaction.date >= begin && transaction.date <= end
+        (transaction) => transaction.date >= begin && transaction.date <= end,
       );
 
       postMessage({
@@ -95,7 +110,7 @@ onmessage = function (event) {
     }
     case STATISTICS_SEARCH: {
       list = transactions.filter((transaction) =>
-        fuzzyFilter(action.text || "", transaction.name)
+        fuzzyFilter(action.text || "", transaction.name),
       );
       postMessage({
         uuid,
@@ -109,7 +124,7 @@ onmessage = function (event) {
       list = transactions
         .filter(
           (transaction) =>
-            categoriesToExclude.indexOf(transaction.category) == -1
+            categoriesToExclude.indexOf(transaction.category) == -1,
         )
         .filter((transaction) => !transaction.isPending);
       const result = generateNomadlistOverview(nomadlist, list);
@@ -131,14 +146,14 @@ function generateCurrentYear(transactions, action) {
   var month = new Date().getMonth();
 
   var list = transactions.filter(
-    (transaction) => transaction.date.getFullYear() === year
+    (transaction) => transaction.date.getFullYear() === year,
   );
   var result = generateStatistics(list, action);
 
   var list2 = transactions.filter(
     (transaction) =>
       transaction.date.getFullYear() === year &&
-      transaction.date.getMonth() === month
+      transaction.date.getMonth() === month,
   );
   result.currentMonth = generateStatistics(list2, action);
   return result;
@@ -158,7 +173,7 @@ function generateTrends(transactions, numberOfDayToAnalyse = 30) {
     (transaction) =>
       transaction.date >= date1 &&
       transaction.date <= date2 &&
-      !transaction.isPending
+      !transaction.isPending,
   );
   list.forEach((transaction) => {
     if (transaction.amount < 0) {
@@ -189,7 +204,7 @@ function generateTrends(transactions, numberOfDayToAnalyse = 30) {
     (transaction) =>
       transaction.date >= date3 &&
       transaction.date <= date4 &&
-      !transaction.isPending
+      !transaction.isPending,
   );
   list2.forEach((transaction) => {
     if (transaction.amount < 0) {
@@ -489,7 +504,7 @@ function generateNomadlistOverview(nomadlist, transactions) {
 
     if (end <= now) {
       trip.transactions = transactions.filter(
-        (transaction) => transaction.date >= begin && transaction.date <= end
+        (transaction) => transaction.date >= begin && transaction.date <= end,
       );
 
       const key = `${trip.place}-${trip.country_code}`;

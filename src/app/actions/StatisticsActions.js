@@ -9,7 +9,7 @@ import {
 
 import { v4 as uuidv4 } from "uuid";
 const worker = new Worker(
-  new URL("../workers/Statistics.worker.js", import.meta.url)
+  new URL("../workers/Statistics.worker.js", import.meta.url),
 );
 let latest_search = null;
 
@@ -31,6 +31,8 @@ var StatisticsActions = {
           uuid,
           type: STATISTICS_DASHBOARD,
           transactions: getState().transactions,
+          changes: getState().changes?.list,
+          currency: getState().account?.currency,
           begin,
           end,
         });
@@ -55,6 +57,8 @@ var StatisticsActions = {
           uuid,
           type: STATISTICS_VIEWER,
           transactions: getState().transactions,
+          changes: getState().changes?.list,
+          currency: getState().account?.currency,
           begin,
           end,
         });
