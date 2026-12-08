@@ -23,6 +23,7 @@ import Nomadlist from "./components/Nomadlist";
 import CityDetails from "./components/nomadlist/CityDetails";
 import CountryDetails from "./components/nomadlist/CountryDetails";
 import TripDetails from "./components/nomadlist/TripDetails";
+import QuickAdd from "./components/QuickAdd";
 import Report from "./components/Report";
 import Reset from "./components/Reset";
 import Search from "./components/Search";
@@ -189,6 +190,14 @@ const routes = [
         element: (
           <GuardHasAccount>
             <Transactions />
+          </GuardHasAccount>
+        ),
+      },
+      {
+        path: "quick-add",
+        element: (
+          <GuardHasAccount>
+            <QuickAdd />
           </GuardHasAccount>
         ),
       },
