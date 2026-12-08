@@ -55,7 +55,7 @@ export default function Layout(props) {
   // Current selected account to show/hide some elements if account.isLocal
   const account = useSelector((state) => state.account);
   const hasAccount = useSelector(
-    (state) => state.accounts.remote.length + state.accounts.local.length >= 1
+    (state) => state.accounts.remote.length + state.accounts.local.length >= 1,
   );
 
   //
@@ -71,21 +71,16 @@ export default function Layout(props) {
 
   // Redirect
   const nbAccount = useSelector(
-    (state) => state.accounts.remote.length + state.accounts.local.length
+    (state) => state.accounts.remote.length + state.accounts.local.length,
   );
 
   // Set server on start
   const [queryParameters] = useSearchParams();
 
   useEffect(() => {
-    // Redirect on load based on redux stored path, except creation phase
-    if (
-      nbAccount >= 1 &&
-      !window.location.pathname.startsWith("/resetpassword") &&
-      !window.location.pathname.startsWith("/settings/subscription") &&
-      !window.location.pathname.startsWith("/reset") &&
-      !window.location.pathname.startsWith("/logout")
-    ) {
+    // Restore last stored path only when opening the app on "/" (PWA launch);
+    // a deep link or reload must keep the requested URL.
+    if (nbAccount >= 1 && window.location.pathname === "/") {
       navigate(path);
     }
 
@@ -138,7 +133,7 @@ export default function Layout(props) {
   // Handle Axios configuration and listenners
   //
   const baseURL = useSelector((state) =>
-    state.server ? normalizeServerUrl(state.server.url) : ""
+    state.server ? normalizeServerUrl(state.server.url) : "",
   );
 
   axios.defaults.baseURL = baseURL;
@@ -150,7 +145,7 @@ export default function Layout(props) {
         dispatch(ServerActions.maintenance());
       }
       return Promise.reject(error);
-    }
+    },
   );
 
   useEffect(() => {
@@ -169,8 +164,8 @@ export default function Layout(props) {
       state.user &&
       state.user.profile &&
       state.user.profile.profile &&
-      state.user.profile.profile.auto_sync
-    )
+      state.user.profile.profile.auto_sync,
+    ),
   );
 
   useEffect(() => {
