@@ -67,11 +67,11 @@ export default function Categories(props) {
   const titleObject = useRouteTitle();
 
   const categories = useSelector((state) =>
-    state.categories ? state.categories.list : null
+    state.categories ? state.categories.list : null,
   );
   const [filteredCategories, setFilteredCategories] = useState(categories);
   const [category, setCategory] = useState(() =>
-    categories ? categories.find((c) => c.id == params.id) : null
+    categories ? categories.find((c) => c.id == params.id) : null,
   );
 
   const [menu, setMenu] = useState(null);
@@ -85,8 +85,8 @@ export default function Categories(props) {
       dispatch(
         AppActions.setFloatingAddButton(
           () => handleOpenCategory(),
-          !!categories
-        )
+          !!categories,
+        ),
       );
     }
   }, [params.id]);
@@ -104,13 +104,13 @@ export default function Categories(props) {
           ? categories.filter((category) => {
               return fuzzyFilter(search || "", category.name);
             })
-          : null
+          : null,
       );
     } else {
       setFilteredCategories(categories);
     }
     dispatch(
-      AppActions.setFloatingAddButton(() => handleOpenCategory(), !!categories)
+      AppActions.setFloatingAddButton(() => handleOpenCategory(), !!categories),
     );
   }, [search, categories]);
 
@@ -128,8 +128,8 @@ export default function Categories(props) {
           category={category}
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
+        />,
+      ),
     );
   };
 
@@ -142,7 +142,7 @@ export default function Categories(props) {
     categories,
     parent = null,
     indent = 0,
-    show_no_categories = false
+    show_no_categories = false,
   ) => {
     const result = categories
       .filter((category) => {
@@ -167,6 +167,9 @@ export default function Categories(props) {
               navigate("/categories/" + c.id);
             }}
           >
+            <span className="categoryAvatar">
+              {c.name.charAt(0).toUpperCase()}
+            </span>
             <ListItemText primary={c.name} secondary={c.description} />
             {c.active ? (
               <KeyboardArrowRight />
@@ -180,13 +183,13 @@ export default function Categories(props) {
                 </IconButton>
               </ListItemSecondaryAction>
             )}
-          </ListItemButton>
+          </ListItemButton>,
         );
         if (!search && c.children.length > 0) {
           result.push(
             <div key={`list-indent-${c.id}`}>
               {drawListItem(categories, c.id, indent + 1)}
-            </div>
+            </div>,
           );
         }
         return result;
@@ -210,7 +213,7 @@ export default function Categories(props) {
         >
           <ListItemText primary={"Without a category"} secondary={""} />
           <KeyboardArrowRight />
-        </ListItemButton>
+        </ListItemButton>,
       );
       result.push(
         <Box
@@ -219,7 +222,7 @@ export default function Categories(props) {
           sx={{ paddingTop: 1, paddingBottom: 0 }}
         >
           <Link to="/categories/suggestions">Need suggestions ?</Link>
-        </Box>
+        </Box>,
       );
     }
 
@@ -241,7 +244,7 @@ export default function Categories(props) {
             )}
             {!!categories && !!categories.length && filteredCategories && (
               <List
-                className=" wrapperMobile"
+                className="wrapperMobile categoriesCard"
                 id="cy_categories_list"
                 subheader={
                   <ListSubheader disableSticky={true}>
@@ -284,7 +287,7 @@ export default function Categories(props) {
       }
     >
       <Box className="searchBox">
-        <SearchIcon color="action" />
+        <SearchIcon sx={{ color: "text.secondary" }} />
         <InputBase
           placeholder="Search"
           fullWidth

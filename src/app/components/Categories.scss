@@ -2,21 +2,54 @@
 
 .categoriesView {
   .searchBox {
-    background: var(--paper-color);
+    background: var(--glass-color);
+    backdrop-filter: blur(20px) saturate(140%);
+    height: 56px;
+    box-sizing: border-box;
+    border-radius: 9999px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding-left: 10px;
+    padding: 0 8px 0 20px;
+    margin: 16px 20px;
+  }
 
-    @media screen and (min-width: variables.$smallScreen) {
-      margin-bottom: variables.$layoutGap;
-      border-radius: variables.$radiusCorner;
+  .categoriesCard {
+    background: var(--paper-color);
+    border-radius: 24px;
+    margin: 0 20px 16px;
+    padding: 8px 0;
+    overflow: hidden;
+
+    .MuiListSubheader-root {
+      background: transparent;
+      color: var(--text-secondary-color);
+      text-transform: none;
     }
-
-    @media screen and (max-width: variables.$smallScreen - 1px) {
-      border-bottom: solid 1px var(--divider-color);
+    .MuiListItemButton-root {
+      min-height: 76px;
+      gap: 16px;
+      .MuiListItemText-primary {
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .MuiListItemText-secondary {
+        font-size: 15px;
+        color: var(--text-secondary-color);
+      }
+    }
+    .categoryAvatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--elevated-color);
+      color: var(--text-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 500;
     }
   }
 }
-
-//  sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 1 }}

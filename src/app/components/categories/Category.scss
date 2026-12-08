@@ -16,3 +16,51 @@
     }
   }
 }
+.categoryList {
+  .secondary {
+    color: var(--text-secondary-color);
+  }
+  .category_summary {
+    padding: 20px 20px 8px;
+  }
+  .category_context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .category_display {
+    font-size: 56px;
+    line-height: 60px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    margin: 8px 0;
+    span.amount span span,
+    span.amount span.sign {
+      opacity: 0.55;
+      font-size: 1em;
+    }
+  }
+  .category_delta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  }
+  .category_card {
+    background: var(--paper-color);
+    border-radius: 24px;
+    margin: 16px 20px 40px;
+    padding: 8px 20px;
+  }
+}

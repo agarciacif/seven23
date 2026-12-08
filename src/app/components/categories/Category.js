@@ -22,6 +22,7 @@ import TransactionList from "../transactions/TransactionList";
 import AppActions from "../../actions/AppActions";
 import CategoryActions from "../../actions/CategoryActions";
 
+import { Amount } from "../currency/Amount";
 import MonthLineWithControls from "../dashboard/MonthLineWithControls";
 
 import "./Category.scss";
@@ -36,6 +37,9 @@ export function Category(props) {
   const [category, setCategory] = useState(null);
   const [transactions, setTransactions] = useState(null);
   const [statistics, setStatistics] = useState(null);
+  const selectedCurrency = useSelector((state) =>
+    state.currencies.find((c) => c.id == state.account.currency),
+  );
   const isConfidential = useSelector((state) => state.app.isConfidential);
 
   function performSearch(category) {
@@ -50,7 +54,7 @@ export function Category(props) {
         }
 
         statistics.graph[0].color = theme.palette.numbers.red;
-        statistics.graph[1].color = theme.palette.categories.main;
+        statistics.graph[1].color = theme.palette.numbers.green;
         setStatistics(statistics);
       })
       .catch((error) => {
@@ -67,7 +71,7 @@ export function Category(props) {
       (category = { id: "null", name: "Without a category" }) => {
         setCategory(category);
         performSearch(category);
-      }
+      },
     );
   }, [params.id]);
 
@@ -87,8 +91,8 @@ export function Category(props) {
           category={category}
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
+        />,
+      ),
     );
   };
 
@@ -99,8 +103,8 @@ export function Category(props) {
           transaction={transaction}
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
+        />,
+      ),
     );
   };
 
@@ -120,16 +124,52 @@ export function Category(props) {
     <div className="categoryList">
       {category && (
         <>
-          <header className="primaryColor">
-            <h1 className="hideMobile">{category.name}</h1>
-            {category.id != "null" && (
-              <Button
-                color="inherit"
-                onClick={(event) => setMenu(event.currentTarget)}
-              >
-                Edit
-                <ExpandMore />
-              </Button>
+          <header className="category_summary">
+            <div className="category_context">
+              <span>
+                Category · <span className="secondary">{category.name}</span>
+              </span>
+              {category.id != "null" && (
+                <Button
+                  color="inherit"
+                  onClick={(event) => setMenu(event.currentTarget)}
+                >
+                  Edit
+                  <ExpandMore />
+                </Button>
+              )}
+            </div>
+            <div className="category_display">
+              {statistics && selectedCurrency ? (
+                <Amount
+                  tabularNums
+                  value={statistics.stats.incomes + statistics.stats.expenses}
+                  currency={selectedCurrency}
+                />
+              ) : (
+                <span className="loading w150" />
+              )}
+            </div>
+            {statistics && selectedCurrency && (
+              <div className="category_delta">
+                <span
+                  className="dot"
+                  style={{ background: "var(--number-green-color)" }}
+                />
+                <Amount
+                  value={statistics.stats.incomes}
+                  currency={selectedCurrency}
+                />
+                <span
+                  className="dot"
+                  style={{ background: "var(--number-red-color)" }}
+                />
+                <Amount
+                  value={statistics.stats.expenses}
+                  currency={selectedCurrency}
+                />
+                <span className="secondary">· Total</span>
+              </div>
             )}
           </header>
         </>
@@ -148,7 +188,7 @@ export function Category(props) {
           </>
         )}
 
-        <div style={{ paddingBottom: 20, margin: "8px 20px" }}>
+        <div className="category_card">
           {transactions && transactions.length === 0 ? (
             <p className="emptyContainer">You have no transaction</p>
           ) : (
