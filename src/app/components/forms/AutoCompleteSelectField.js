@@ -72,19 +72,52 @@ export default function AutoCompleteSelectField({
   }, [suggestion]);
 
   const getSuggestions = (value = "") => {
-    const inputValue = value.trim().toLowerCase();
-    const inputLength = inputValue.length;
-    let count = 0;
+    const query = value.trim().toLowerCase();
+    if (query.length === 0) {
+      return [];
+    }
+    // Exact name first, then names starting with the query, then fuzzy matches.
+    const rank = (s) => {
+      const name = s.name.toLowerCase();
+      return name === query ? 0 : name.startsWith(query) ? 1 : 2;
+    };
+    return values
+      .filter((s) => fuzzyFilter(query, s.name))
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 5);
+  };
 
-    return inputLength === 0
-      ? []
-      : values.filter((suggestion) => {
-          const keep = count < 5 && fuzzyFilter(inputValue, suggestion.name);
-          if (keep) {
-            count += 1;
-          }
-          return keep;
-        });
+  // Highlighted suggestion tracked to resolve Enter / blur
+  const [highlighted, setHighlighted] = useState(null);
+
+  // Highlighted suggestion, else exact name match, else first match
+  const resolveSuggestion = (text) => {
+    if (highlighted) {
+      return highlighted;
+    }
+    const query = (text || "").trim().toLowerCase();
+    if (!query) {
+      return null;
+    }
+    return (
+      values.find((s) => s.name.toLowerCase() === query) ||
+      getSuggestions(query)[0] ||
+      null
+    );
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key !== "Enter" || !inputValue.trim()) {
+      return;
+    }
+    // Never submit the form from here: select instead.
+    event.preventDefault();
+    const found = resolveSuggestion(inputValue);
+    if (found) {
+      setInputValue(found.name);
+      setSuggestion(found);
+      setSuggestions([]);
+    }
   };
 
   const handleSelectDialog = (value) => {
@@ -109,9 +142,10 @@ export default function AutoCompleteSelectField({
   };
 
   const handleBlur = (event, { highlightedSuggestion }) => {
-    if (highlightedSuggestion) {
-      setInputValue(highlightedSuggestion.name);
-      setSuggestion(highlightedSuggestion);
+    const found = highlightedSuggestion || resolveSuggestion(inputValue);
+    if (found) {
+      setInputValue(found.name);
+      setSuggestion(found);
     }
   };
 
@@ -128,7 +162,7 @@ export default function AutoCompleteSelectField({
 
   const handleSuggestionSelected = (
     event,
-    { suggestion, suggestionValue, suggestionIndex, sectionIndex, method }
+    { suggestion, suggestionValue, suggestionIndex, sectionIndex, method },
   ) => {
     event.preventDefault();
     setInputValue(suggestion.name);
@@ -282,13 +316,13 @@ export default function AutoCompleteSelectField({
             onClick={() => handleSelectDialog(item)}
           >
             <ListItemText primary={item.name} />
-          </ListItemButton>
+          </ListItemButton>,
         );
         if (item.children && item.children.length > 0) {
           result.push(
             <List key={`list-indent-${item.id}`}>
               {drawListItem(item.id, indent + 1)}
-            </List>
+            </List>,
           );
         }
 
@@ -337,11 +371,16 @@ export default function AutoCompleteSelectField({
           onSuggestionSelected={handleSuggestionSelected}
           focusInputOnSuggestionClick={false}
           highlightFirstSuggestion={true}
+          onSuggestionHighlighted={({ suggestion }) =>
+            setHighlighted(suggestion || null)
+          }
           renderSuggestion={renderSuggestion}
           inputProps={{
             value: inputValue,
             onChange: handleChange,
             onBlur: handleBlur,
+            onKeyDown: handleKeyDown,
+            onFocus: (e) => e.target.select(),
             style: { flexGrow: 1 },
           }}
         />
