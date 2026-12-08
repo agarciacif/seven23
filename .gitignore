@@ -9,4 +9,4 @@ apps/
 coverage/
 cypress/videos/
 cypress/screenshots/
-.vscode/
+.vscode/deploy/.env
