@@ -1,26 +1,21 @@
 import "./Dashboard.scss";
 
 import moment from "moment";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useTheme } from "@mui/material/styles";
 
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-
-import Close from "@mui/icons-material/Close";
-import IconButton from "@mui/material/IconButton";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import AddIcon from "@mui/icons-material/Add";
 
 import AppActions from "../actions/AppActions";
+import ChangeForm from "./changes/ChangeForm";
+import CumulativeLineGraph from "./charts/CumulativeLineGraph";
+import { Amount } from "./currency/Amount";
 import StatisticsActions from "../actions/StatisticsActions";
-import BalanceView from "./dashboard/BalanceView";
-import MonthLineWithControls from "./dashboard/MonthLineWithControls";
-import Trends from "./dashboard/TrendsView";
-
-import CalendarGraph from "./charts/CalendarGraph";
 
 import ChangeRateUnknownAlert from "./alerts/ChangeRateUnknownAlert";
 import KeyVerified from "./alerts/KeyVerified";
@@ -29,10 +24,10 @@ import NewVersionAvailable from "./alerts/NewVersionAvailable";
 import SubscriptionExpireSoon from "./alerts/SubscriptionExpireSoon";
 import SubscriptionExpired from "./alerts/SubscriptionExpired";
 
-import BalanceComponent from "./dashboard/BalanceComponent";
-import TrendsComponent from "./dashboard/TrendsComponent";
+import BalanceComponent, { Money } from "./dashboard/BalanceComponent";
 import DashboardLayout from "./layout/DashboardLayout";
-import TransactionList from "./transactions/TransactionList";
+import TransactionForm from "./transactions/TransactionForm";
+import TransactionRow from "./transactions/TransactionRow";
 
 import { Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -43,18 +38,14 @@ export default function Dashboard(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Fetch visibility status of numbers
-  const isConfidential = useSelector((state) => state.app.isConfidential);
-
   const server = useSelector((state) => state.server);
-  const account = useSelector((state) => state.account);
-  // Fetch data from state
   const transactions = useSelector((state) => state.transactions);
-  const categories = useSelector((state) =>
-    state.categories ? state.categories.list : null
-  );
-  const changes = useSelector((state) =>
-    state.changes ? state.changes.list : null
+  const changes = useSelector((state) => state.changes);
+  const isConfidential = useSelector((state) => state.app.isConfidential);
+  const selectedCurrency = useSelector((state) =>
+    Array.isArray(state.currencies) && state.account
+      ? state.currencies.find((c) => c.id === state.account.currency)
+      : null,
   );
 
   // generate stats for calendar graph based on statistics data
@@ -75,8 +66,7 @@ export default function Dashboard(props) {
           });
 
           result.graph[0].color = theme.palette.numbers.red;
-          result.graph[1].color = theme.palette.numbers.blue;
-          setOpenTrend(false);
+          result.graph[1].color = theme.palette.numbers.green;
           setCalendar(calendar);
           setStatistics(result);
         })
@@ -84,7 +74,7 @@ export default function Dashboard(props) {
           console.error(error);
         });
     }
-  }, [transactions]);
+  }, [transactions, changes]);
 
   const valid_until = useSelector((state) => state.user?.profile?.valid_until);
   // Alert states
@@ -92,15 +82,15 @@ export default function Dashboard(props) {
 
   const show_update_alert = useSelector((state) => state.state.cacheDidUpdate);
   const show_migration_alert = useSelector(
-    (state) => state.server.isLogged && state.accounts.remote.length === 0
+    (state) => state.server.isLogged && state.accounts.remote.length === 0,
   );
   const show_save_key_alert = useSelector(
     (state) =>
       state?.user?.profile?.profile?.key_verified == false &&
-      !show_migration_alert
+      !show_migration_alert,
   );
   const show_has_unknown_amount = useSelector(
-    (state) => statistics?.stats?.hasUnknownAmount
+    (state) => statistics?.stats?.hasUnknownAmount,
   );
 
   // When valid until change we check if user needs to be alerted about his subscription
@@ -117,7 +107,7 @@ export default function Dashboard(props) {
         newMessages.push(
           <SubscriptionExpireSoon
             valid_until_moment={valid_until ? moment(valid_until) : null}
-          />
+          />,
         );
       }
     }
@@ -136,41 +126,78 @@ export default function Dashboard(props) {
     transactions,
   ]);
 
-  // Toggle Trend component as custom modal view
-  const [openTrend, setOpenTrend] = useState(false);
-  const [trendComponent, setTrendComponent] = useState(null);
-  const handleToggleTrend = (trend) => {
-    setTrendComponent(trend && trend.component ? trend.component : null);
-    setOpenTrend(!openTrend);
-    dispatch(AppActions.hideNavigation(false));
-  };
+  // Cumulative expenses (positive) day by day for the current month, up to today
+  const monthSpending = useMemo(() => {
+    if (!calendar) {
+      return null;
+    }
+    let sum = 0;
+    return calendar
+      .filter(
+        (day) =>
+          moment.utc(day.date).isSame(moment(), "month") &&
+          moment.utc(day.date).isSameOrBefore(moment(), "day"),
+      )
+      .map((day) => {
+        sum -= day.amount;
+        return { date: day.date, value: sum };
+      });
+  }, [calendar]);
+
+  // 5 most recent transactions
+  const latest = useMemo(
+    () =>
+      transactions
+        ? [...transactions]
+            .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+            .slice(0, 5)
+        : null,
+    [transactions],
+  );
+
+  const openAddTransaction = () =>
+    dispatch(
+      AppActions.openModal(
+        <TransactionForm
+          transaction={{}}
+          onSubmit={() => dispatch(AppActions.closeModal())}
+          onClose={() => dispatch(AppActions.closeModal())}
+        />,
+      ),
+    );
+
+  const openAddChange = () =>
+    dispatch(
+      AppActions.openModal(
+        <ChangeForm
+          currency={selectedCurrency}
+          change={null}
+          onSubmit={() => dispatch(AppActions.closeModal())}
+          onClose={() => dispatch(AppActions.closeModal())}
+        />,
+      ),
+    );
+
+  const quickActions = [
+    {
+      label: "Add transaction",
+      icon: <AddIcon />,
+      onClick: openAddTransaction,
+    },
+    { label: "Add change", icon: <SwapHorizIcon />, onClick: openAddChange },
+  ];
 
   return (
     <DashboardLayout>
-      {/* TREND OVERFLOW WITH `trendComponent` OBJECT AS TEMPLATE */}
-      <div className={(openTrend ? "open" : "") + " trendModal"}>
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <IconButton onClick={() => setOpenTrend(false)} size="large">
-            <Close color="action" />
-          </IconButton>
-        </div>
-        {trendComponent}
-      </div>
-
       {/*{ transactions && transactions.length == 0 && <Welcome className={`${openTrend ? "hide" : ""}`} /> }*/}
 
       <div
-        className={`${openTrend ? "hide" : ""} layout_dashboard ${
-          messages.length ? "hasMessages" : ""
-        }`}
+        className={`layout_dashboard ${messages.length ? "hasMessages" : ""}`}
       >
-        {/* BALANCE VIEW */}
-        <div className="paper transparent showMobile">
-          <BalanceView isLoading={!statistics} statistics={statistics} />
-        </div>
-
-        <div className="paper balance1 hideMobile">
+        {/* HERO BALANCE */}
+        <div className="hero">
           <BalanceComponent
+            variant="hero"
             label={moment().format("MMMM")}
             isLoading={!statistics}
             balance={
@@ -183,23 +210,19 @@ export default function Dashboard(props) {
           />
         </div>
 
-        <div className="paper balance2 hideMobile">
-          <BalanceComponent
-            label={moment().format("YYYY")}
-            isLoading={!statistics}
-            balance={
-              !!statistics &&
-              statistics?.currentYear?.expenses +
-                statistics?.currentYear?.incomes
-            }
-            incomes={statistics?.currentYear?.incomes}
-            expenses={statistics?.currentYear?.expenses}
-          />
+        {/* QUICK ACTIONS */}
+        <div className="quickActions">
+          {quickActions.map(({ label, icon, onClick }) => (
+            <button key={label} type="button" onClick={onClick}>
+              <span className="circle">{icon}</span>
+              <span className="label">{label}</span>
+            </button>
+          ))}
         </div>
 
         {!!messages.length && (
           <>
-            <div className="paper transparent messages">
+            <div className="messages">
               <Swiper
                 pagination={messages.length > 1 && pagination}
                 modules={[Pagination]}
@@ -214,156 +237,102 @@ export default function Dashboard(props) {
           </>
         )}
 
-        {/* TRENDS VIEW */}
-        <div className="paper trend1 hideMobile">
-          <TrendsComponent
-            label="30"
-            isLoading={!statistics}
-            trend={statistics ? statistics.trend30 : null}
-            onOpenTrend={handleToggleTrend}
-          />
-        </div>
-
-        <div className="paper trend2 hideMobile">
-          <TrendsComponent
-            label="7"
-            isLoading={!statistics}
-            trend={statistics ? statistics.trend7 : null}
-            onOpenTrend={handleToggleTrend}
-          />
-        </div>
-
-        {/* MONTH GRAPH COMPONENT */}
-        <div className="paper graph noPadding noMargin">
-          <MonthLineWithControls
-            statistics={statistics}
-            isConfidential={isConfidential}
-          />
-        </div>
-
-        {/* TRENDS VIEW */}
-        <div className="paper transparent showMobile">
-          <Trends
-            trend30={statistics ? statistics.trend30 : null}
-            trend7={statistics ? statistics.trend7 : null}
-            isLoading={!statistics}
-            onOpenTrend={handleToggleTrend}
-          />
-        </div>
-
-        <div className="paper pendings">
-          <Typography variant="h6">
-            Pending payments{" "}
-            {!!statistics?.pendings.length && (
-              <small>({statistics?.pendings.length})</small>
+        {/* SPENT THIS MONTH */}
+        <div
+          className="card spent"
+          role="link"
+          tabIndex={0}
+          onClick={() => navigate("/report")}
+          onKeyDown={(e) => e.key === "Enter" && navigate("/report")}
+        >
+          <div className="spark">
+            {!!monthSpending?.length && (
+              <CumulativeLineGraph
+                values={monthSpending}
+                compact
+                color={theme.palette.numbers.red}
+                height={120}
+              />
             )}
-          </Typography>
-          <Box sx={{ overflow: "auto", width: "100%" }}>
-            {!statistics ||
-              (statistics?.pendings && (
-                <TransactionList
-                  transactions={statistics?.pendings}
-                  isLoading={!statistics}
-                  pagination="6"
-                  dateFormat="DD MMM YY"
-                />
-              ))}
-          </Box>
-          {statistics && !statistics?.pendings.length && (
-            <>
-              <div className="emptyContainer">
-                <p>No payment expected</p>
-              </div>
-            </>
+          </div>
+          <div className="spentLabel">Spent this month</div>
+          <div className="spentValue">
+            {statistics && selectedCurrency ? (
+              <Amount
+                value={statistics.currentYear.currentMonth.expenses}
+                currency={selectedCurrency}
+              />
+            ) : (
+              <span className="loading w120" />
+            )}
+          </div>
+        </div>
+
+        {/* NET BALANCE ALL TIME */}
+        <div className="card net">
+          <div className="spentLabel">Net balance · All time</div>
+          <div className="netValue">
+            {statistics && selectedCurrency ? (
+              <Money
+                value={statistics.stats.incomes + statistics.stats.expenses}
+                currency={selectedCurrency}
+                confidential={isConfidential}
+              />
+            ) : (
+              <span className="loading w120" />
+            )}
+          </div>
+          {statistics && selectedCurrency && (
+            <div className="netDelta">
+              <span
+                className="dot"
+                style={{ background: theme.palette.numbers.green }}
+              />
+              <Money
+                value={statistics.stats.incomes}
+                currency={selectedCurrency}
+                confidential={isConfidential}
+                forceSign
+              />
+              <span
+                className="dot"
+                style={{ background: theme.palette.numbers.red }}
+              />
+              <Money
+                value={statistics.stats.expenses}
+                currency={selectedCurrency}
+                confidential={isConfidential}
+              />
+              {statistics.stats.beginDate && (
+                <span className="since">
+                  · Since{" "}
+                  {moment(statistics.stats.beginDate).format("MMMM YYYY")}
+                </span>
+              )}
+            </div>
           )}
         </div>
 
-        {/* CALENDAR GRAPH WITH  */}
-        <div className="paper calendar">
-          <Typography variant="h6">Past 3 months</Typography>
-          <CalendarGraph
-            values={calendar}
-            monthsPerLine={4}
-            isLoading={!statistics || isConfidential || false}
-            onClick={(year, month, day) => {
-              navigate(`/transactions/${year}/${+month + 1}/${day}`);
-            }}
-          />
-        </div>
-
-        <div className="paper numbers">
-          <Stack sx={{ pt: 1, pb: 1, height: "100%" }}>
-            <Typography component="h6" variant="h6" sx={{ pb: 1 }}>
-              Statistics
-            </Typography>
-            <Typography sx={{ pt: 1, pb: 2 }}>
-              <strong>{account.name}</strong> contains:
-            </Typography>
-            <Typography>
-              <span
-                style={{
-                  color: theme.palette.transactions.main,
-                  fontWeight: 400,
-                  fontSize: "1.1em",
-                  paddingRight: 2,
-                }}
-              >
-                {!transactions ? (
-                  <span className="loading w80" />
-                ) : (
-                  transactions.length
-                )}
-              </span>{" "}
-              transaction{transactions?.length > 1 ? "s" : ""}
-            </Typography>
-            <Typography>
-              <span
-                style={{
-                  color: theme.palette.changes.main,
-                  fontWeight: 400,
-                  fontSize: "1.1em",
-                  paddingRight: 2,
-                }}
-              >
-                {!changes ? <span className="loading w80" /> : changes.length}
-              </span>{" "}
-              change{changes?.length > 1 ? "s" : ""}
-            </Typography>
-            <Typography>
-              <span
-                style={{
-                  color: theme.palette.categories.main,
-                  fontWeight: 400,
-                  fontSize: "1.1em",
-                  paddingRight: 2,
-                }}
-              >
-                {!categories ? (
-                  <span className="loading w80" />
-                ) : (
-                  categories.length
-                )}
-              </span>{" "}
-              categorie{categories?.length > 1 ? "s" : ""}
-            </Typography>
-            <Typography sx={{ pt: 2, fontSize: "0.9em" }}>
-              Duration:
-              {!transactions ? (
-                <span className="loading w80" />
-              ) : (
-                ` ${moment
-                  .duration(
-                    moment(account.oldest).diff(moment(account.youngest))
-                  )
-                  .humanize()}`
+        {/* LATEST TRANSACTIONS */}
+        <div className="card latest">
+          <div className="latestHeader">
+            <h2 className="sectionTitle">Latest transactions</h2>
+            <Link to="/transactions" className="seeAll">
+              See all <ChevronRightIcon fontSize="small" />
+            </Link>
+          </div>
+          <div className="transactionList">
+            <div className="dayCard">
+              {latest?.map((item, index) => (
+                <TransactionRow key={item.id || index} item={item} showDate />
+              ))}
+              {latest && !latest.length && (
+                <div className="emptyContainer">
+                  <p>No transactions yet</p>
+                </div>
               )}
-            </Typography>
-            {server.isLogged && server.last_sync && (
-              <Typography sx={{ pb: 2, fontSize: "0.9em" }}>
-                Last sync: {moment(server.last_sync).fromNow()}
-              </Typography>
-            )}
-          </Stack>
+            </div>
+          </div>
         </div>
       </div>
     </DashboardLayout>

@@ -5,18 +5,9 @@ import { useTheme } from "../../theme";
 
 import DashboardActions from "../../actions/DashboardActions";
 
-import Stack from "@mui/material/Stack";
-
 import Box from "@mui/material/Box";
 
-import { StyledTab, StyledTabs } from "./MonthLineWithControls/StyledTabs";
-
-import Button from "@mui/material/Button";
-
 import MonthLineGraph from "../charts/MonthLineGraph";
-
-import HorizontalRuleIcon from "@mui/icons-material/HorizontalRule";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
 const RANGE = ["7D", "1M", "3M", "6M", "1Y", "YTD", "ALL"];
 
@@ -75,7 +66,7 @@ function generateData(account, statistics, theme, range = "ALL") {
   let lineIncomes = {
     label: "Incomes",
     values: [],
-    color: "var(--primary-color)",
+    color: theme.palette.numbers.green,
   };
 
   while (begin.isBefore(end.endOf("day"))) {
@@ -126,7 +117,7 @@ export default function MonthLineWithControls({
   const theme = useTheme();
 
   const savedRange = useSelector((state) =>
-    disableRangeSelector ? RANGE.length - 1 : state.dashboard.range
+    disableRangeSelector ? RANGE.length - 1 : state.dashboard.range,
   );
   const savedHiddenLines = useSelector((state) => state.dashboard.hiddenLines);
   const account = useSelector((state) => state.account);
@@ -134,12 +125,8 @@ export default function MonthLineWithControls({
   const [selectedRange, setSelectedRange] = useState(savedRange || 0);
   const [hiddenLines, setHiddenLines] = useState(savedHiddenLines);
   const [data, setData] = useState(() =>
-    generateData(account, statistics, theme, dynamicRange ? "?" : null)
+    generateData(account, statistics, theme, dynamicRange ? "?" : null),
   );
-
-  const handleDurationChange = (event, r) => {
-    setSelectedRange(r);
-  };
 
   // We toggle line index from hiidenLines array to enable/disable it
   const handleLegendFilter = (event, r) => {
@@ -160,8 +147,8 @@ export default function MonthLineWithControls({
           account,
           statistics,
           theme,
-          dynamicRange ? "?" : RANGE[selectedRange]
-        ).filter((_, i) => hiddenLines.indexOf(i) === -1)
+          dynamicRange ? "?" : RANGE[selectedRange],
+        ).filter((_, i) => hiddenLines.indexOf(i) === -1),
       );
     }
   }, [hiddenLines, statistics, selectedRange]);
@@ -174,22 +161,44 @@ export default function MonthLineWithControls({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        pt: 0.5,
-        pb: 0.5,
-        gap: 0.5,
+        gap: 1,
       }}
     >
       {!disableRangeSelector && (
-        <Box sx={{ width: "100%" }}>
-          <StyledTabs
-            value={selectedRange}
-            onChange={handleDurationChange}
-            aria-label="styled tabs example"
-          >
-            {RANGE.map((r, i) => {
-              return <StyledTab key={i} label={r} disabled={isConfidential} />;
-            })}
-          </StyledTabs>
+        <Box
+          role="tablist"
+          sx={{ display: "flex", justifyContent: "space-between", gap: 0.5 }}
+        >
+          {RANGE.map((r, i) => (
+            <Box
+              key={r}
+              component="button"
+              type="button"
+              role="tab"
+              aria-selected={selectedRange === i}
+              disabled={isConfidential}
+              onClick={() => setSelectedRange(i)}
+              sx={{
+                flex: 1,
+                border: 0,
+                cursor: "pointer",
+                font: "inherit",
+                fontSize: 15,
+                fontWeight: 500,
+                height: 36,
+                borderRadius: 9999,
+                background:
+                  selectedRange === i ? "var(--paper-color)" : "transparent",
+                color:
+                  selectedRange === i
+                    ? "var(--text-color)"
+                    : "var(--text-secondary-color)",
+                "&:disabled": { opacity: 0.5, cursor: "default" },
+              }}
+            >
+              {r}
+            </Box>
+          ))}
         </Box>
       )}
 
@@ -201,50 +210,48 @@ export default function MonthLineWithControls({
         />
       </Box>
       {statistics?.graph && (
-        <Stack
-          spacing={2}
-          justifyContent="center"
-          direction="row"
-          sx={{ pt: 2, pb: 1 }}
-        >
+        <Box sx={{ display: "flex", justifyContent: "center", gap: 3, pb: 1 }}>
           {statistics.graph.map((line, i) => {
+            const hidden = hiddenLines.indexOf(i) != -1;
             return (
-              <Button
+              <Box
                 key={i}
-                color="default"
-                onClick={(event) => handleLegendFilter(event, i)}
-                size="small"
+                component="button"
+                type="button"
                 disabled={isConfidential}
-                sx={
-                  hiddenLines.indexOf(i) != -1
-                    ? {
-                        textTransform: "capitalize",
-                        color: theme.palette.text.secondary,
-                        opacity: 0.8,
-                      }
-                    : {
-                        textTransform: "capitalize",
-                        color: theme.palette.text.primary,
-                        opacity: 1,
-                      }
-                }
-                startIcon={
-                  hiddenLines.indexOf(i) != -1 ? (
-                    <VisibilityOffIcon
-                      sx={{ color: theme.palette.text.secondary, opacity: 0.6 }}
-                    />
-                  ) : (
-                    <HorizontalRuleIcon
-                      sx={{ color: line.color, opacity: 1 }}
-                    />
-                  )
-                }
+                onClick={(event) => handleLegendFilter(event, i)}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  border: 0,
+                  background: "none",
+                  cursor: "pointer",
+                  font: "inherit",
+                  fontSize: 15,
+                  fontWeight: 500,
+                  p: 0.5,
+                  color: hidden
+                    ? "var(--text-tertiary-color)"
+                    : "var(--text-secondary-color)",
+                }}
               >
+                <Box
+                  component="span"
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    background: hidden
+                      ? "var(--text-tertiary-color)"
+                      : line.color,
+                  }}
+                />
                 {line.label}
-              </Button>
+              </Box>
             );
           })}
-        </Stack>
+        </Box>
       )}
     </Box>
   );

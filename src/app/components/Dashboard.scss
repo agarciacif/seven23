@@ -1,162 +1,200 @@
 @use "../../www/styles/variables";
 
-
-$gridAreasDesktopWithMessage:
-      "balance1 balance2 trend1 trend2"
-      "messages messages messages messages"
-      "graph graph graph numbers"
-      "pendings pendings calendar calendar";
-
-$gridAreasDesktopNoMessage:
-      "balance1 balance2 trend1 trend2"
-      "graph graph graph numbers"
-      "pendings pendings calendar calendar";
-
-$gridAreasMobileWithMessage:
-      "balance1 balance2"
-      "messages messages"
-      "graph graph"
-      "trend1 trend2"
-      "calendar calendar"
-      "pendings pendings"
-      "numbers numbers";
-
-$gridAreasMobileNoMessage:
-      "balance1 balance2"
-      "graph graph"
-      "trend1 trend2"
-      "calendar calendar"
-      "pendings pendings"
-      "numbers numbers";
-
 div.layout_dashboard {
   width: 100%;
-  padding-bottom: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px calc(112px + env(safe-area-inset-bottom));
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "hero hero"
+    "actions actions"
+    "messages messages"
+    "spent spent"
+    "net net"
+    "latest latest";
   transition: opacity 200ms;
 
-  .pendings, .calendar {
-    flex-direction: column;
-    align-items: flex-start;
-    @media screen and (max-width: variables.$smallScreen - 1px) {
-
-    }
-  }
-
-  @media screen and (min-width: variables.$mediumScreen) {
-    display: grid;
-    grid-gap: variables.$layoutGap;
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: 116px 400px 300px;
-    grid-template-areas: $gridAreasDesktopNoMessage;
-
-    &.hasMessages {
-      grid-template-rows: 116px auto 400px 300px;
-      grid-template-areas: $gridAreasDesktopWithMessage;
-    }
-  }
-
-  @media screen and (min-width: variables.$smallScreen - 1px) and (max-width: variables.$mediumScreen) {
-    display: grid;
-    grid-gap: variables.$layoutGap;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 116px 1fr 116px 1fr 300px auto;
-    grid-template-areas: $gridAreasMobileNoMessage;
-
-    &.hasMessages {
-      grid-template-rows: 116px auto 1fr 116px 1fr 300px auto;
-      grid-template-areas: $gridAreasMobileWithMessage;
-    }
+  @media screen and (min-width: 1000px) {
+    padding: 0 0 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "hero hero"
+      "actions actions"
+      "messages messages"
+      "spent latest"
+      "net latest";
   }
 
   &.hide {
     opacity: 0;
-    transition: opacity 200ms;
   }
 
-  .paper {
-    width: 100%;
-    display: flex;
-    align-items: center;
-
-    align-self: stretch;
-    justify-self: stretch;
-    padding: 8px 16px;
-    position: relative;
-
-    margin: 10px 0;
-
-    // Desktop only
-    @media screen and (min-width: variables.$smallScreen) {
-      background: var(--paper-color);
-      // margin: $layoutGap;
-      border-radius: variables.$radiusCorner;
-      // overflow: hidden;
-      padding: 8px 16px;
-      margin: 0;
-
-      &.balance1 { grid-area: balance1; }
-      &.balance2 { grid-area: balance2; }
-      &.trend1 { grid-area: trend1; }
-      &.trend2 { grid-area: trend2; }
-      &.graph { grid-area: graph; }
-      &.numbers { grid-area: numbers; }
-      &.messages { grid-area: messages; }
-      &.pendings { grid-area: pendings; }
-      &.calendar { grid-area: calendar; }
+  .hero {
+    grid-area: hero;
+  }
+  .quickActions {
+    grid-area: actions;
+  }
+  .messages {
+    grid-area: messages;
+    min-width: 0;
+  }
+  .spent {
+    grid-area: spent;
+  }
+  .latest {
+    grid-area: latest;
+  }
+  .net {
+    grid-area: net;
+    gap: 4px;
+    .spentLabel {
+      color: var(--text-secondary-color);
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 500;
     }
-
-    &.primary {
-      background: var(--primary-color);
-      color: white;
-      height: 280px;
+    .netValue {
+      font-size: 40px;
+      line-height: 44px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
-
-    &.noPaddingLeftRight {
-      padding-left: 0;
-      padding-right: 0;
-    }
-
-    &.noPadding {
-      padding: 0;
-    }
-
-    &.noMargin {
-      margin: 0;
-    }
-
-    // Mobile only
-    @media screen and (max-width: variables.$smallScreen - 1px) {
-      &.graph {
-        height: 320px;
+    .netDelta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-secondary-color);
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
       }
-      &.messages { padding: 16px 18px 0 !important; }
+      .since {
+        margin-left: 4px;
+      }
     }
+  }
+  &:not(.hasMessages) .messages {
+    display: none;
+  }
 
-    &.transparent {
-      background: transparent;
-      margin: 0;
+  .quickActions {
+    display: flex;
+    justify-content: space-around;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 0;
       padding: 0;
-      border-radius: variables.$radiusCorner;
+      cursor: pointer;
+      color: var(--text-color);
+      font: inherit;
+      .circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--glass-color);
+        svg {
+          font-size: 28px;
+        }
+      }
+      .label {
+        font-size: 15px;
+        line-height: 20px;
+        font-weight: 500;
+      }
     }
   }
 
-  // LEGACY CSS to remove may be
-  .columnWrapper {
-    width: 100%;
+  .card {
+    background: var(--paper-color);
+    border-radius: variables.$radiusCorner;
+    padding: 20px;
+    min-width: 0;
     display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    .column {
-      width: 100%;
-      max-width: 600px;
+    flex-direction: column;
+    align-items: flex-start;
+    .sectionTitle {
+      margin: 0 0 12px;
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      small {
+        color: var(--text-secondary-color);
+        font-size: 15px;
+        font-weight: 500;
+      }
+    }
+  }
+
+  .spent {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    min-height: 140px;
+    .spark {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 120px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .spentLabel {
+      position: relative;
+      color: var(--text-secondary-color);
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 500;
+    }
+    .spentValue {
+      position: relative;
+      font-size: 40px;
+      line-height: 44px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  .latest {
+    align-items: stretch;
+    .latestHeader {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      .seeAll {
+        display: inline-flex;
+        align-items: center;
+        color: var(--text-secondary-color);
+        font-size: 15px;
+        font-weight: 500;
+        text-decoration: none;
+      }
+    }
+    .transactionList {
+      margin: 0;
+      .dayCard {
+        padding: 0;
+      }
     }
   }
 }
