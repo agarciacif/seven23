@@ -12,6 +12,7 @@ function Amount(props) {
     className,
     forceSign,
     tabularNums,
+    dimDecimals,
   } = props;
   const [style, setStyle] = useState(props.style);
   const isConfidential = useSelector((state) => state.app.isConfidential);
@@ -50,7 +51,7 @@ function Amount(props) {
     string = Math.abs(value)
       .toLocaleString(
         undefined, // use a string like 'en-US' to override browser locale
-        { minimumFractionDigits: digits, maximumFractionDigits: digits }
+        { minimumFractionDigits: digits, maximumFractionDigits: digits },
       )
       .replace(",", "<span>,</span>")
       .replace(".", "<span>.</span>");
@@ -58,6 +59,14 @@ function Amount(props) {
     // If confidential mode is activated, we replace numbers by 'X'
     if (isConfidential) {
       string = string.replace(/[0-9]/g, "█");
+    }
+
+    // Dim the fractional part (used in large summary figures)
+    if (dimDecimals) {
+      string = string.replace(
+        /(<span>[.,]<\/span>\d+)$/,
+        '<span class="decimals">$1</span>',
+      );
     }
 
     // Add positive or negative sign before the amount.
@@ -92,7 +101,8 @@ function Amount(props) {
         "amount" +
         (className ? " " + className : "") +
         (isConfidential ? " isBlurred" : "") +
-        (tabularNums ? " tabularNums" : "")
+        (tabularNums ? " tabularNums" : "") +
+        (dimDecimals ? " dimDecimals" : "")
       }
     >
       {value !== undefined && value !== null && currency ? (
@@ -116,6 +126,7 @@ function BalancedAmount(props) {
       currency={props.currency}
       accurate={props.accurate}
       tabularNums={props.tabularNums}
+      dimDecimals={props.dimDecimals}
       style="balance"
     />
   );
@@ -129,6 +140,7 @@ function ColoredAmount(props) {
       accurate={props.accurate}
       isPending={props.isPending}
       tabularNums={props.tabularNums}
+      dimDecimals={props.dimDecimals}
       style="colored"
       inverseColors={props.inverseColors}
       forceSign={props.forceSign}
