@@ -1,24 +1,23 @@
 import "./Report.scss";
 
-import { useTheme } from "@mui/material/styles";
 import moment from "moment";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-import Close from "@mui/icons-material/Close";
-import ExpandMore from "@mui/icons-material/ExpandMore";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import EditIcon from "@mui/icons-material/Edit";
 
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import DonutLargeIcon from "@mui/icons-material/DonutLarge";
 
 import Chip from "@mui/material/Chip";
 
-import IconButton from "@mui/material/IconButton";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
 
 import { useNavigate } from "react-router-dom";
+import CumulativeLineGraph from "./charts/CumulativeLineGraph";
 import CalendarGraph from "./charts/CalendarGraph";
 import PieGraph from "./charts/PieGraph";
 import MonthLineWithControls from "./dashboard/MonthLineWithControls";
@@ -27,6 +26,7 @@ import ReportActions from "../actions/ReportActions";
 import StatisticsActions from "../actions/StatisticsActions";
 
 import { Amount } from "./currency/Amount";
+import { amountWithCurrencyToString } from "../utils/currency";
 
 import ChangeRateUnknownAlert from "./alerts/ChangeRateUnknownAlert";
 
@@ -43,41 +43,77 @@ const styles = {
   },
 };
 
+const PERIODS = ["1W", "1M", "6M", "1Y", "Max"];
+
+// Running total of daily expenses (calendar amounts are negative)
+function cumulate(calendar) {
+  let sum = 0;
+  return (calendar || []).map((d) => ({
+    date: d.date,
+    value: (sum += -d.amount),
+  }));
+}
+
 export default function Report(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const theme = useTheme();
+  const [view, setView] = useState("pie");
   const [statistics, setStatistics] = useState(null);
   const [stats, setStats] = useState(null);
   const isConfidential = useSelector((state) => state.app.isConfidential);
 
-  // Report data from redux, with default values
-  const report = useSelector((state) => state.report);
-
   // Manage transactions
   const transactions = useSelector((state) => state.transactions);
+  const changes = useSelector((state) => state.changes);
   const youngest = useSelector((state) => state.account.youngest);
   const oldest = useSelector((state) => state.account.oldest);
   const [list_of_years, setListOfYear] = useState([]);
 
   // Date range
+  // Spending opens on the current month (stored report range is ignored)
   const [dateBegin, setDateBegin] = useState(() =>
-    moment(report.dateBegin).utc()
+    moment.utc().startOf("month"),
   );
-  const [dateEnd, setDateEnd] = useState(() => moment(report.dateEnd).utc());
+  const [dateEnd, setDateEnd] = useState(() => moment.utc().endOf("month"));
   const [calendar, setCalendar] = useState(null);
+  const [period, setPeriod] = useState("1M");
+  const [prevCalendar, setPrevCalendar] = useState(null);
+  const [prevTotal, setPrevTotal] = useState(null);
+  const cumulative = useMemo(() => cumulate(calendar), [calendar]);
+  // Previous period shifted forward so both lines share the x axis
+  const prevCumulative = useMemo(() => {
+    if (!prevCalendar || !prevCalendar.length || !calendar?.length) {
+      return null;
+    }
+    const shift = calendar[0].date - prevCalendar[0].date;
+    return cumulate(prevCalendar).map((d) => ({
+      date: new Date(+d.date + shift),
+      value: d.value,
+    }));
+  }, [prevCalendar, calendar]);
+
+  function selectPeriod(p) {
+    const end = moment.utc().endOf("day");
+    const map = {
+      "1W": [moment.utc().subtract(6, "day").startOf("day"), end],
+      "1M": [moment.utc().startOf("month"), moment.utc().endOf("month")],
+      "6M": [moment.utc().subtract(5, "month").startOf("month"), end],
+      "1Y": [moment.utc().subtract(11, "month").startOf("month"), end],
+      Max: [moment(youngest).utc(), moment(oldest).utc()],
+    };
+    handleDateChange(map[p][0], map[p][1], p === "1M" ? "This month" : p);
+    setPeriod(p);
+  }
 
   // Title displayed on top of report
-  const [title, setTitle] = useState(() =>
-    props.report ? props.report.title : ""
-  );
+  const [title, setTitle] = useState("This month");
   const [open, setOpen] = useState(false);
   const selectedCurrency = useSelector((state) =>
-    state.currencies.find((c) => c.id == state.account.currency)
+    state.currencies.find((c) => c.id == state.account.currency),
   );
 
   const categories = useSelector((state) =>
-    state.categories ? state.categories.list : null
+    state.categories ? state.categories.list : null,
   );
 
   useEffect(() => {
@@ -91,7 +127,17 @@ export default function Report(props) {
       setListOfYear(list_of_years);
       processData();
     }
-  }, [transactions, dateBegin.format("Y M D"), dateEnd.format("Y M D")]);
+  }, [
+    transactions,
+    changes,
+    dateBegin.format("Y M D"),
+    dateEnd.format("Y M D"),
+  ]);
+
+  // Expense slices, colored like their donut segment
+  const pieValues = (stats ? stats.perCategories : [])
+    .filter((c) => c.expenses !== 0)
+    .map((c, i) => ({ ...c, color: `var(--cat-${(i % 6) + 1})` }));
 
   function handleDateChange(begin, end, title = null) {
     if (!dateBegin.isSame(begin) || !dateEnd.isSame(end)) {
@@ -99,6 +145,7 @@ export default function Report(props) {
       setDateEnd(end);
       setTitle(title);
       setStats(null);
+      setPeriod("custom");
 
       dispatch(ReportActions.setDates(begin, end, title));
     }
@@ -159,7 +206,7 @@ export default function Report(props) {
         ) {
           perPastMonth.duration = dateEnd.diff(
             lineIncomes.values[0].date,
-            "month"
+            "month",
           );
           if (moment() < dateEnd) {
             perPastMonth.duration =
@@ -210,8 +257,27 @@ export default function Report(props) {
         setCalendar(result.stats.calendar);
         setStats(result.stats);
         setStatistics(
-          Object.assign({}, result, { graph: [lineExpenses, lineIncomes] })
+          Object.assign({}, result, { graph: [lineExpenses, lineIncomes] }),
         );
+
+        // Previous period of same length (sequential: the worker handler is shared)
+        const days = dateEnd.diff(dateBegin, "day") + 1;
+        const pEnd = dateBegin.clone().subtract(1, "day").endOf("day");
+        const pBegin = pEnd
+          .clone()
+          .subtract(days - 1, "day")
+          .startOf("day");
+        if (moment(youngest).isAfter(pEnd)) {
+          setPrevCalendar(null);
+          setPrevTotal(null);
+          return;
+        }
+        return dispatch(
+          StatisticsActions.report(pBegin.toDate(), pEnd.toDate()),
+        ).then((prev) => {
+          setPrevCalendar(prev.stats.calendar);
+          setPrevTotal(prev.stats.expenses);
+        });
       })
       .catch((error) => {
         console.error(error);
@@ -220,8 +286,13 @@ export default function Report(props) {
 
   return (
     <LayoutFullWidth className="report">
-      <header className="layout_header">
-        <div className="layout_header_date_range">
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogContent className="report_dialog">
           <Grid container spacing={2}>
             <Grid size={6}>
               <DateFieldWithButtons
@@ -248,17 +319,6 @@ export default function Report(props) {
               />
             </Grid>
           </Grid>
-          <IconButton
-            className="header_button"
-            onClick={(event) => setOpen(!open)}
-            size="large"
-          >
-            {open ? <Close color="action" /> : <ExpandMore color="action" />}
-          </IconButton>
-        </div>
-      </header>
-      <div>
-        <div className={(open ? "open" : "") + " suggestions wrapperMobile"}>
           <h4>Past months</h4>
           <Chip
             clickable
@@ -338,7 +398,7 @@ export default function Report(props) {
               handleDateChange(
                 moment(youngest).utc(),
                 moment(oldest).utc(),
-                "All transactions"
+                "All transactions",
               );
             }}
           />
@@ -350,7 +410,7 @@ export default function Report(props) {
               handleDateChange(
                 moment(youngest).utc(),
                 moment().utc().subtract(1, "day").endOf("day"),
-                "Before today"
+                "Before today",
               );
             }}
           />
@@ -362,190 +422,228 @@ export default function Report(props) {
               handleDateChange(
                 moment().utc().add(1, "day").startOf("day"),
                 moment(oldest).utc(),
-                "After today"
+                "After today",
               );
             }}
           />
-        </div>
+        </DialogContent>
+      </Dialog>
+      <div>
         <ScrollListenner className="layout_report layout_content wrapperMobile">
           <div className="column">
             {stats && stats.hasUnknownAmount && <ChangeRateUnknownAlert />}
-            <div style={{ fontSize: "0.9rem", padding: "10px 20px 20px" }}>
-              {title ? <h3>{title}</h3> : ""}
-              <p>
-                Total <strong>income</strong> of{" "}
-                <span style={{ color: theme.palette.numbers.green }}>
-                  {!stats ? (
-                    <span className="loading w80" />
-                  ) : (
-                    <Amount value={stats.incomes} currency={selectedCurrency} />
-                  )}
-                </span>{" "}
-                for a total of{" "}
-                <span style={{ color: theme.palette.numbers.red }}>
-                  {!stats ? (
-                    <span className="loading w80" />
-                  ) : (
+            <div className="report_summary">
+              <div className="report_context">Spending</div>
+              <div className="report_display">
+                {!stats ? (
+                  <span className="loading w150" />
+                ) : (
+                  <Amount
+                    tabularNums
+                    value={stats.expenses}
+                    currency={selectedCurrency}
+                  />
+                )}
+              </div>
+              <div className="report_delta">
+                {stats && prevTotal !== null && prevTotal !== 0 && (
+                  <span
+                    style={{
+                      color:
+                        stats.expenses >= prevTotal
+                          ? "var(--number-green-color)"
+                          : "var(--number-red-color)",
+                    }}
+                  >
+                    {stats.expenses >= prevTotal ? "\u25BC" : "\u25B2"}{" "}
                     <Amount
-                      value={stats.expenses}
+                      value={Math.abs(stats.expenses - prevTotal)}
                       currency={selectedCurrency}
                     />
-                  )}
-                </span>{" "}
-                in <strong>expenses</strong>, leaving a <strong>balance</strong>{" "}
-                of{" "}
-                <span style={{ color: theme.palette.numbers.blue }}>
-                  {!stats ? (
-                    <span className="loading w80" />
-                  ) : (
-                    <Amount
-                      value={stats.expenses + stats.incomes}
-                      currency={selectedCurrency}
-                    />
-                  )}
+                  </span>
+                )}
+                <span className="secondary">
+                  {(title || "Period") +
+                    (prevTotal !== null ? " \u00B7 vs previous period" : "")}
                 </span>
-                .
-              </p>
-              {!stats || stats.perPastMonth.duration > 0 ? (
-                <p>
-                  {stats && stats.perPastMonth.isPartial
-                    ? "For the past"
-                    : "For this period of"}{" "}
-                  <span style={{ color: theme.palette.numbers.blue }}>
-                    {!stats ? (
-                      <span className="loading w20" />
-                    ) : (
-                      stats.perPastMonth.duration
-                    )}
-                  </span>{" "}
-                  months, <strong>average monthly income</strong> is{" "}
-                  <span style={{ color: theme.palette.numbers.green }}>
+              </div>
+            </div>
+
+            <div className="report_chart">
+              <CumulativeLineGraph
+                values={cumulative}
+                previous={prevCumulative}
+              />
+            </div>
+            <div className="report_periods">
+              {PERIODS.map((p) => (
+                <button
+                  key={p}
+                  className={period === p ? "active" : ""}
+                  onClick={() => selectPeriod(p)}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                aria-label="Custom dates"
+                className={period === "custom" ? "active" : ""}
+                onClick={() => setOpen(true)}
+              >
+                <CalendarMonthIcon fontSize="small" />
+              </button>
+            </div>
+
+            <div className="report_segmented" role="tablist">
+              {[
+                ["pie", "Donut", <DonutLargeIcon key="p" />],
+                ["calendar", "Calendario", <CalendarMonthIcon key="c" />],
+                ["bars", "Barras", <BarChartIcon key="b" />],
+              ].map(([key, label, icon]) => (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-label={label}
+                  aria-selected={view === key}
+                  className={view === key ? "active" : ""}
+                  onClick={() => setView(key)}
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+
+            {view === "pie" && (
+              <div className="report_pie">
+                <PieGraph
+                  values={pieValues}
+                  isLoading={!stats || isConfidential}
+                  centerLabel="Expenses"
+                  centerValue={
+                    stats
+                      ? amountWithCurrencyToString(
+                          stats.expenses * -1,
+                          selectedCurrency,
+                        )
+                      : ""
+                  }
+                />
+              </div>
+            )}
+            {view === "calendar" && (
+              <div style={{ position: "relative" }}>
+                <CalendarGraph
+                  values={calendar || []}
+                  isLoading={!stats || isConfidential}
+                  quantile={0.9}
+                  onClick={(year, month, day) => {
+                    navigate(`/transactions/${year}/${+month + 1}/${day}`);
+                  }}
+                />
+              </div>
+            )}
+            {view === "bars" && (
+              <div style={{ position: "relative", height: 320 }}>
+                <MonthLineWithControls
+                  disableRangeSelector
+                  dynamicRange
+                  statistics={statistics}
+                  isConfidential={isConfidential}
+                />
+              </div>
+            )}
+
+            {(!stats || stats.perPastMonth.duration > 0) && (
+              <div className="report_metrics">
+                <div>
+                  <div className="secondary">Average monthly income</div>
+                  <div className="report_display_sm">
                     {!stats ? (
                       <span className="loading w80" />
                     ) : (
                       <Amount
+                        tabularNums
                         value={stats.perPastMonth.income}
                         currency={selectedCurrency}
                       />
                     )}
-                  </span>{" "}
-                  and <strong>average monthly expense</strong> is{" "}
-                  <span style={{ color: theme.palette.numbers.red }}>
+                  </div>
+                </div>
+                <div>
+                  <div className="secondary">Average monthly expense</div>
+                  <div className="report_display_sm">
                     {!stats ? (
                       <span className="loading w80" />
                     ) : (
                       <Amount
+                        tabularNums
                         value={stats.perPastMonth.expense}
                         currency={selectedCurrency}
                       />
                     )}
-                  </span>
-                  .
-                </p>
-              ) : (
-                ""
-              )}
-            </div>
-            <div style={{ position: "relative" }}>
-              <CalendarGraph
-                values={calendar || []}
-                isLoading={!stats || isConfidential}
-                quantile={0.9}
-                onClick={(year, month, day) => {
-                  navigate(`/transactions/${year}/${+month + 1}/${day}`);
-                }}
-              />
-            </div>
-            <div
-              style={{ position: "relative", marginBottom: 80, height: 320 }}
-            >
-              <MonthLineWithControls
-                disableRangeSelector
-                dynamicRange
-                statistics={statistics}
-                isConfidential={isConfidential}
-              />
-            </div>
-
-            <div className="camembert">
-              <div className="item" style={{ position: "relative" }}>
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "0",
-                    bottom: "0",
-                    left: "0",
-                    right: "0",
-                  }}
-                >
-                  <PieGraph
-                    values={stats ? stats.perCategories : []}
-                    isLoading={!stats || isConfidential}
-                  />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
           <div className="column">
-            <div>
-              <div className="item">
-                <Table style={{ background: "none" }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell />
-                      <TableCell align="right">Expenses</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {stats && stats.perCategories
-                      ? stats.perCategories.map((item) => {
-                          const category = categories
-                            ? categories.find((category) => {
-                                return category.id == item.id;
-                              })
-                            : null;
-                          return (
-                            <TableRow key={item.id}>
-                              <TableCell>
-                                {category ? (
-                                  category.name
-                                ) : (
-                                  <em>Without a category</em>
-                                )}
-                              </TableCell>
-                              <TableCell align="right">
-                                <Amount
-                                  tabularNums
-                                  value={item.expenses}
-                                  currency={selectedCurrency}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })
-                      : [
-                          "w120",
-                          "w80",
-                          "w120",
-                          "w120",
-                          "w120",
-                          "w80",
-                          "w120",
-                          "w120",
-                        ].map((value, i) => {
-                          return (
-                            <TableRow key={i}>
-                              <TableCell>
-                                <span className={`loading ${value}`} />
-                              </TableCell>
-                              <TableCell>
-                                <span className="loading w30" />
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                  </TableBody>
-                </Table>
+            <div className="report_section_header">
+              <span className="report_title">Spending by category</span>
+              <span className="secondary">
+                {stats && (
+                  <Amount value={stats.expenses} currency={selectedCurrency} />
+                )}
+              </span>
+            </div>
+            <div className="report_card">
+              {stats
+                ? pieValues.map((item) => (
+                    <div
+                      className="report_row clickable"
+                      key={item.id}
+                      onClick={() => navigate("/categories/" + item.id)}
+                    >
+                      <span
+                        className="report_avatar"
+                        style={{ background: item.color }}
+                      >
+                        {item.name.charAt(0).toUpperCase()}
+                      </span>
+                      <span className="report_row_name">{item.name}</span>
+                      <span className="report_row_right">
+                        <Amount
+                          tabularNums
+                          value={item.expenses}
+                          currency={selectedCurrency}
+                        />
+                        <span className="secondary report_row_sub">
+                          {stats.expenses
+                            ? ((item.expenses / stats.expenses) * 100).toFixed(
+                                1,
+                              )
+                            : 0}{" "}
+                          %
+                        </span>
+                      </span>
+                    </div>
+                  ))
+                : [1, 2, 3, 4, 5].map((i) => (
+                    <div className="report_row" key={i}>
+                      <span className="report_avatar" />
+                      <span className="report_row_name">
+                        <span className="loading w120" />
+                      </span>
+                    </div>
+                  ))}
+            </div>
+            <div
+              className="report_card report_manage"
+              onClick={() => navigate("/categories")}
+            >
+              <div className="report_row clickable">
+                <EditIcon color="action" />
+                <span className="report_row_name">Manage / add categories</span>
+                <ChevronRight color="action" />
               </div>
             </div>
           </div>
