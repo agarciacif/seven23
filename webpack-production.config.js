@@ -4,7 +4,7 @@ const webpack = require("webpack");
 const path = require("path");
 const buildPath = path.resolve(__dirname, "build");
 const nodeModulesPath = path.resolve(__dirname, "node_modules");
-const CopyWebpackPlugin = require('copy-webpack-plugin');
+const CopyWebpackPlugin = require("copy-webpack-plugin");
 const { CleanWebpackPlugin } = require("clean-webpack-plugin");
 const WorkboxPlugin = require("workbox-webpack-plugin");
 const { sentryWebpackPlugin } = require("@sentry/webpack-plugin");
@@ -13,7 +13,7 @@ const package_json = require("./package.json");
 const GIT_COMMIT = `${process.env.GITHUB_REF_NAME}.${process.env.GITHUB_SHA}`;
 const GIT_BRANCH_MAIN = process.env.GITHUB_REF_NAME == "main";
 
-const MODE = 'production';
+const MODE = "production";
 
 const config = {
   mode: MODE,
@@ -27,7 +27,7 @@ const config = {
   },
   plugins: [
     new webpack.ProvidePlugin({
-      "React": "react",
+      React: "react",
     }),
     new CleanWebpackPlugin(),
     // Define production build to allow React to strip out unnecessary checks
@@ -37,21 +37,23 @@ const config = {
         SENTRY_DSN: JSON.stringify(process.env.SENTRY_DSN),
         BUILD_DATE: JSON.stringify(new Date()),
         GIT_COMMIT: JSON.stringify(GIT_COMMIT),
-        IS_DEVELOP: !GIT_BRANCH_MAIN
+        SAME_ORIGIN_API: JSON.stringify(process.env.SAME_ORIGIN_API),
+        IS_DEVELOP: !GIT_BRANCH_MAIN,
       },
     }),
     // Allows error warnings but does not stop compiling.
     new webpack.NoEmitOnErrorsPlugin(),
     // Transfer Files
-    new CopyWebpackPlugin(
-      {
-          patterns: [
-              { from: 'src/www/html' },
-              { from: "src/www/images", to: "images" },
-              { from: "src/www/images/icons-dev", to: !GIT_BRANCH_MAIN ? "images/icons" :  "images/icons-dev"},
-          ]
-      }
-    ),
+    new CopyWebpackPlugin({
+      patterns: [
+        { from: "src/www/html" },
+        { from: "src/www/images", to: "images" },
+        {
+          from: "src/www/images/icons-dev",
+          to: !GIT_BRANCH_MAIN ? "images/icons" : "images/icons-dev",
+        },
+      ],
+    }),
     new WorkboxPlugin.GenerateSW({
       clientsClaim: false, // Whether or not the service worker should start controlling any existing clients as soon as it activates.
       skipWaiting: false,
@@ -59,18 +61,16 @@ const config = {
       runtimeCaching: [
         {
           urlPattern: /.*\.(?:png|jpg|jpeg|svg|gif)/,
-          handler: 'CacheFirst',
+          handler: "CacheFirst",
           options: {
-            cacheName: 'images',
+            cacheName: "images",
             expiration: {
               maxEntries: 10,
             },
           },
         },
       ],
-      exclude: [
-        /.*\/images\/how-to-install\/.*$/,
-      ],
+      exclude: [/.*\/images\/how-to-install\/.*$/],
       disableDevLogs: false,
       mode: MODE,
       include: [
@@ -116,33 +116,30 @@ const config = {
       {
         test: /\.scss$/,
         use: [
-          "style-loader", 
-          "css-loader", 
+          "style-loader",
+          "css-loader",
           {
             loader: "sass-loader",
             options: {
-              api: "modern"
-            }
-          }
+              api: "modern",
+            },
+          },
         ],
       },
       {
         test: /\.css$/,
-        use: [
-          "style-loader", 
-          "css-loader"
-        ],
+        use: ["style-loader", "css-loader"],
       },
       {
         test: /\.(jpe?g|png|gif|svg|eot|woff|ttf|svg|woff2)$/,
         use: [
-            {
-                loader: 'file-loader',
-                options: {
-                    name : 'name=[name].[ext]'
-                }
-            }
-        ]
+          {
+            loader: "file-loader",
+            options: {
+              name: "name=[name].[ext]",
+            },
+          },
+        ],
       },
     ],
   },

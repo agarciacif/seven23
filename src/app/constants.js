@@ -1,6 +1,9 @@
 export const DB_NAME = "seven23";
 export const DB_VERSION = 15; // Cannot rollback after creation
-export const API_DEFAULT_URL = "https://api.seven23.io";
+// SAME_ORIGIN_API (build var) makes the app call the API on its own origin (/api/ routed by the proxy)
+export const API_DEFAULT_URL = process.env.SAME_ORIGIN_API
+  ? self.location.origin
+  : "https://api.seven23.io";
 
 export const ATTACHMENT_DELETE_REQUEST = "ATTACHMENT_DELETE_REQUEST";
 export const UPDATE_ENCRYPTION = "UPDATE_ENCRYPTION";
