@@ -7,6 +7,8 @@ import TextField from "@mui/material/TextField";
 
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import CategoryForm from "../categories/CategoryForm";
 import Checkbox from "@mui/material/Checkbox";
 import Stack from "@mui/material/Stack";
 
@@ -86,6 +88,8 @@ function sortRecurrences(a, b) {
   return 1;
 }
 
+const NEW_CATEGORY = {};
+
 export default function TransactionForm(props) {
   const dispatch = useDispatch();
   const theme = useTheme();
@@ -105,17 +109,17 @@ export default function TransactionForm(props) {
       } else {
         return currency.id == state.account.currency;
       }
-    })
+    }),
   );
   const categories = useSelector((state) => state.categories.list);
   const account = useSelector((state) => state.account);
   const transactions = useSelector((state) => state.transactions);
 
   const lastCurrencyUsed = useSelector((state) =>
-    state.currencies.find((c) => c.id === state.user.lastCurrencyUsed)
+    state.currencies.find((c) => c.id === state.user.lastCurrencyUsed),
   );
   const selectedCurrency = useSelector((state) =>
-    state.currencies.find((c) => c.id === state.account.currency)
+    state.currencies.find((c) => c.id === state.account.currency),
   );
 
   const [id, setId] = useState(null);
@@ -125,6 +129,7 @@ export default function TransactionForm(props) {
   const [currency, setCurrency] = useState(lastCurrencyUsed);
   const [date, setDate] = useState(dateToString(new Date()));
   const [category, setCategory] = useState(null);
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false);
   const [adjustments, setAdjustments] = useState({});
   const [notes, setNotes] = useState("");
 
@@ -152,7 +157,7 @@ export default function TransactionForm(props) {
     let transaction = Object.assign({}, props.transaction);
     if (transaction.isRecurrent && transaction.id) {
       transaction = transactions.find(
-        (t) => t.id === transaction.id && !t.isRecurrent
+        (t) => t.id === transaction.id && !t.isRecurrent,
       );
     }
     if (transaction.id) {
@@ -181,7 +186,7 @@ export default function TransactionForm(props) {
     setCurrency(
       currencies.find((c) => c.id === transaction.originalCurrency) ||
         lastCurrencyUsed ||
-        selectedCurrency
+        selectedCurrency,
     );
     if (transaction.beforeAdjustmentDate) {
       setDate(transaction.beforeAdjustmentDate);
@@ -287,7 +292,7 @@ export default function TransactionForm(props) {
       originalRecurrentDates.forEach((transaction) => {
         if (!result) {
           const t = recurrentDates.find(
-            (t) => t.date == dateToString(transaction.date)
+            (t) => t.date == dateToString(transaction.date),
           );
           if (!t) {
             result = true;
@@ -393,8 +398,8 @@ export default function TransactionForm(props) {
         dispatch(
           transaction.id
             ? TransactionActions.update(transaction)
-            : TransactionActions.create(transaction, changeOpen ? true : false)
-        )
+            : TransactionActions.create(transaction, changeOpen ? true : false),
+        ),
       );
 
       if (changeOpen) {
@@ -546,6 +551,33 @@ export default function TransactionForm(props) {
                 onChange={(category) => setCategory(category)}
                 maxHeight={400}
               />
+              <Button
+                size="small"
+                id="cy_transaction_new_category"
+                disabled={isLoading}
+                sx={{ alignSelf: "flex-start", mt: "-8px !important" }}
+                onClick={() => setNewCategoryOpen(true)}
+              >
+                + New category
+              </Button>
+              <Dialog
+                open={newCategoryOpen}
+                onClose={() => setNewCategoryOpen(false)}
+                fullWidth
+                maxWidth="xs"
+              >
+                {/* Portal events bubble to the parent form: stop submit. */}
+                <div onSubmit={(e) => e.stopPropagation()}>
+                  <CategoryForm
+                    category={NEW_CATEGORY}
+                    onSubmit={(c) => {
+                      setCategory(categories.find((x) => x.id === c.id) || c);
+                      setNewCategoryOpen(false);
+                    }}
+                    onClose={() => setNewCategoryOpen(false)}
+                  />
+                </div>
+              </Dialog>
               {/*  */}
               <Box sx={{ pb: 0 }}>
                 <FormControlLabel
@@ -586,7 +618,7 @@ export default function TransactionForm(props) {
                           disabled={isLoading}
                           onChange={(event) =>
                             setChangeAmount(
-                              event.target.value.replace(",", ".")
+                              event.target.value.replace(",", "."),
                             )
                           }
                           value={changeAmount}
@@ -759,8 +791,8 @@ export default function TransactionForm(props) {
                                               setEditAmount(
                                                 event.target.value.replace(
                                                   ",",
-                                                  "."
-                                                )
+                                                  ".",
+                                                ),
                                               )
                                             }
                                             value={editAmount}
@@ -836,7 +868,7 @@ export default function TransactionForm(props) {
                                       </TableCell>
                                       <TableCell>
                                         {moment(
-                                          stringToDate(value.date)
+                                          stringToDate(value.date),
                                         ).format("LL")}
                                         {(value.isPending === true ||
                                           (isPending == true &&
@@ -888,7 +920,7 @@ export default function TransactionForm(props) {
                                             onClick={() => {
                                               setEdit(value.counter || 1);
                                               setEditAmount(
-                                                Math.abs(value.local_amount)
+                                                Math.abs(value.local_amount),
                                               );
                                               setEditDate(value.date);
                                               setEditIsPending(value.isPending);
