@@ -18,9 +18,15 @@ import LineGraph from "./charts/LineGraph";
 import AppActions from "../actions/AppActions";
 import ChangeActions from "../actions/ChangeActions";
 
+import ChangesOverview from "./changes/ChangesOverview";
 import LayoutSideListPanel from "./layout/LayoutSideListPanel";
 
 export default function Changes(props) {
+  const params = useParams();
+  return params.id ? <ChangesDetail {...props} /> : <ChangesOverview />;
+}
+
+function ChangesDetail(props) {
   const dispatch = useDispatch();
   const params = useParams();
   const navigate = useNavigate();
@@ -34,7 +40,7 @@ export default function Changes(props) {
   const [list, setList] = useState(null);
 
   const selectedCurrency = useSelector((state) =>
-    state.currencies.find((c) => c.id == params.id)
+    state.currencies.find((c) => c.id == params.id),
   );
 
   const accountCurrencyId = useSelector((state) => state.account.currency);
@@ -53,10 +59,10 @@ export default function Changes(props) {
       setList(null);
     } else {
       dispatch(
-        AppActions.setFloatingAddButton(() => handleOpenChange(), !!changes)
+        AppActions.setFloatingAddButton(() => handleOpenChange(), !!changes),
       );
       dispatch(
-        ChangeActions.process(selectedCurrency ? selectedCurrency.id : null)
+        ChangeActions.process(selectedCurrency ? selectedCurrency.id : null),
       )
         .then((result) => {
           setGraph(result.graph);
@@ -75,8 +81,8 @@ export default function Changes(props) {
           change={change}
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
+        />,
+      ),
     );
   };
 

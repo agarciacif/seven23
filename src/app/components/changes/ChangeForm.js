@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
+import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -18,7 +19,7 @@ export default function ChangeForm(props) {
   const isSyncing = useSelector((state) => state.state.isSyncing);
 
   const selectedCurrency = useSelector((state) =>
-    state.currencies.find((c) => c.id === state.account.currency)
+    state.currencies.find((c) => c.id === state.account.currency),
   );
 
   const [id, setId] = useState(null);
@@ -26,20 +27,27 @@ export default function ChangeForm(props) {
   const [date, setDate] = useState(
     props.change && props.change.date
       ? stringToDate(props.change.date)
-      : new Date()
+      : new Date(),
   );
   const [local_amount, setLocal_amount] = useState("");
   const [local_currency, setLocal_currency] = useState(
     props.change && props.change.local_currency
       ? props.change.local_currency
-      : selectedCurrency
+      : selectedCurrency,
   );
   const [new_amount, setNew_amount] = useState("");
   const [new_currency, setNew_currency] = useState(
     props.change && props.change.new_currency
       ? props.change.new_currency
-      : props.currency
+      : props.currency,
   );
+
+  const [location, setLocation] = useState("");
+  const [person, setPerson] = useState("");
+  const changesList = useSelector((state) => state.changes.list);
+  const distinct = (field) => [
+    ...new Set((changesList || []).map((c) => c[field]).filter(Boolean)),
+  ];
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState({});
@@ -55,6 +63,8 @@ export default function ChangeForm(props) {
 
     setId(change.id || null);
     setName(change.name || "");
+    setLocation(change.location || "");
+    setPerson(change.person || "");
     setDate(change.date ? stringToDate(change.date) : new Date());
     setLocal_amount(change.local_amount || "");
     setLocal_currency(change.local_currency || selectedCurrency);
@@ -80,9 +90,14 @@ export default function ChangeForm(props) {
             (props.currency && currency.id == props.currency.id)
           );
         }
-      })
+      }),
     );
   }, [props.change, props.currency]);
+
+  const rate =
+    parseFloat(local_amount) > 0 && parseFloat(new_amount) > 0
+      ? parseFloat(new_amount) / parseFloat(local_amount)
+      : null;
 
   // const [currencies, setCurrencies] = useState(null);
 
@@ -106,7 +121,11 @@ export default function ChangeForm(props) {
       let change = {
         id: id,
         account: account.id,
-        name: name,
+        // name is no longer an input but still required by sync/decrypt
+        name:
+          [location, person].filter(Boolean).join(" · ") || name || "Change",
+        location: location || undefined,
+        person: person || undefined,
         date: dateToString(date),
         new_amount: new_amount,
         new_currency: new_currency.id,
@@ -128,6 +147,8 @@ export default function ChangeForm(props) {
 
           setId(null);
           setName("");
+          setLocation("");
+          setPerson("");
           setDate(new Date());
           setLocal_amount("");
           setLocal_currency(selectedCurrency);
@@ -153,16 +174,27 @@ export default function ChangeForm(props) {
           <Box sx={{ pl: 3, pr: 3, pt: 1 }}>
             <form onSubmit={save} noValidate>
               <Stack spacing={2} sx={{ marginTop: 2 }}>
-                <TextField
-                  fullWidth
-                  label="Name"
-                  disabled={loading}
-                  onChange={(event) => setName(event.target.value)}
-                  value={name}
-                  error={Boolean(error.name)}
-                  helperText={error.name}
-                  margin="normal"
-                />
+                {["location", "person"].map((field) => {
+                  const isPlace = field === "location";
+                  return (
+                    <Autocomplete
+                      key={field}
+                      freeSolo
+                      disabled={loading}
+                      options={distinct(field)}
+                      inputValue={isPlace ? location : person}
+                      onInputChange={(e, value) =>
+                        isPlace ? setLocation(value) : setPerson(value)
+                      }
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label={isPlace ? "Place" : "Person"}
+                        />
+                      )}
+                    />
+                  );
+                })}
                 <DateFieldWithButtons
                   label="Date"
                   disabled={loading}
@@ -197,7 +229,8 @@ export default function ChangeForm(props) {
                       value={
                         currencies
                           ? currencies.find(
-                              (c) => local_currency && c.id == local_currency.id
+                              (c) =>
+                                local_currency && c.id == local_currency.id,
                             )
                           : null
                       }
@@ -235,7 +268,7 @@ export default function ChangeForm(props) {
                       value={
                         currencies
                           ? currencies.find(
-                              (c) => new_currency && c.id == new_currency.id
+                              (c) => new_currency && c.id == new_currency.id,
                             )
                           : null
                       }
@@ -249,6 +282,12 @@ export default function ChangeForm(props) {
                     />
                   </div>
                 </Stack>
+                {rate && local_currency && new_currency ? (
+                  <Box sx={{ color: "text.secondary" }}>
+                    1 {local_currency.sign} = {rate.toFixed(4)}{" "}
+                    {new_currency.sign}
+                  </Box>
+                ) : null}
               </Stack>
             </form>
           </Box>

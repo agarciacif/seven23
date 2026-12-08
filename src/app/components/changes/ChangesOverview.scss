@@ -1,0 +1,57 @@
+@use "../../../www/styles/variables";
+
+// Reuses Dashboard.scss grid; only the areas differ
+div.layout_dashboard.changesOverview {
+  grid-template-areas:
+    "hero hero"
+    "actions actions"
+    "chart chart"
+    "latest latest";
+  @media screen and (min-width: 1000px) {
+    grid-template-areas:
+      "hero hero"
+      "actions actions"
+      "chart latest";
+  }
+  .chart {
+    grid-area: chart;
+    padding: 20px 0 8px;
+  }
+  .chart .sectionTitle {
+    padding: 0 20px;
+  }
+  .chart .chartBody {
+    width: 100%;
+  }
+  .periods {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin: 8px 12px 0;
+    button {
+      min-width: 44px;
+      height: 36px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 9999px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary-color);
+      font-size: 14px;
+      font-weight: 500;
+      &.active {
+        background: var(--elevated-color);
+        color: var(--text-color);
+      }
+    }
+  }
+  .changes_list {
+    padding: 0;
+  }
+  .latest .changes_list .changeRow {
+    padding-left: 0;
+  }
+  .balanceBlock .balanceValue {
+    color: var(--text-color);
+  }
+}

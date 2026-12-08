@@ -1,67 +1,137 @@
-@use "../../../www/styles/variables";
-
 .changes_list {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  padding: 20px 20px calc(112px + env(safe-area-inset-bottom));
 
-  @media screen and (max-width: variables.$smallScreen - 1px) {
-    padding-top: 20px;
+  // Mobile: clear the floating "+" FAB (~72px) so the last row's menu stays reachable
+  @media (max-width: 600px) {
+    padding-bottom: calc(184px + env(safe-area-inset-bottom));
   }
 
-  @media screen and (min-width: variables.$smallScreen) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-
-    .paper {
-      flex-grow: 1;
-      overflow: hidden;
-      padding-top: 20px;
-      padding-bottom: 20px;
+  .changesHeader {
+    margin-bottom: 8px;
+    .subtitle {
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 500;
+      span {
+        color: var(--text-secondary-color);
+      }
+    }
+    .display {
+      font-size: 56px;
+      line-height: 60px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      small {
+        font-size: 28px;
+        color: var(--text-secondary-color);
+      }
+    }
+    .sub {
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-secondary-color);
     }
   }
 
-  .changes_change {
+  .changesGraph {
+    margin: 16px -20px;
+  }
+
+  .changesChips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 16px 0;
+    .MuiChip-root {
+      background: transparent;
+      color: var(--text-secondary-color);
+      font-weight: 500;
+      &.active {
+        background: var(--elevated-color);
+        color: var(--text-color);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+
+  .groupHeader {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 8px 20px 8px 10px;
-    font-size: 0.9rem;
+    margin: 16px 4px 8px;
+    font-size: 15px;
+    span {
+      color: var(--text-secondary-color);
+    }
+  }
 
-    .changes_change_data {
+  .paper {
+    background: var(--paper-color);
+    border-radius: 24px;
+    padding: 8px 0;
+    overflow: hidden;
+  }
+
+  .changeRow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 76px;
+    padding: 8px 8px 8px 20px;
+
+    .avatar {
+      flex: 0 0 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--elevated-color);
       display: flex;
-      width: 100%;
-      line-height: 1.1rem;
-      .date {
-        width: 100px;
-        font-size: 0.6rem;
-        text-transform: uppercase;
-        color: var(--primary-color);
-        text-align: right;
-        font-weight: bold;
-        padding: 0 16px 0 0;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 500;
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+      .title,
+      .sub {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-      .description {
-        width: 100%;
-        .convertion {
-          display: flex;
-          font-size: 0.7rem;
-          opacity: 0.8;
-          width: 100%;
-          div {
-            padding: 0 20px 0 0;
-          }
-        }
+      .title {
+        font-size: 17px;
+        line-height: 22px;
+        font-weight: 500;
       }
     }
-    .changes_change_actions {
-      width: 40px;
+    @media (max-width: 600px) {
+      gap: 12px;
+      padding-left: 12px;
+      .avatar {
+        flex-basis: 44px;
+        height: 44px;
+      }
+    }
+    .sub {
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-secondary-color);
+    }
+    .amounts {
+      flex-shrink: 0;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      .top {
+        font-size: 17px;
+        line-height: 22px;
+        font-weight: 500;
+      }
     }
   }
   .more {
-    margin: 10px 40px;
+    margin: 10px 0;
     width: 100%;
   }
 }
