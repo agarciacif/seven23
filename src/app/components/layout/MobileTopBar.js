@@ -28,7 +28,7 @@ export default function MobileTopBar(props) {
   const navbar = useSelector((state) => state.state.navbar);
 
   const hasAccount = useSelector(
-    (state) => state.accounts.remote.length + state.accounts.local.length >= 1
+    (state) => state.accounts.remote.length + state.accounts.local.length >= 1,
   );
 
   useEffect(() => {
@@ -82,9 +82,9 @@ export default function MobileTopBar(props) {
                 onClick={() => {
                   navigate(back1);
                 }}
-                size="large"
+                className="glassButton"
               >
-                <KeyboardArrowLeft style={{ color: "white" }} />
+                <KeyboardArrowLeft />
               </IconButton>
             )}
             {!!next1 && (
@@ -92,9 +92,9 @@ export default function MobileTopBar(props) {
                 onClick={() => {
                   navigate(next1);
                 }}
-                size="large"
+                className="glassButton"
               >
-                <KeyboardArrowRight style={{ color: "white" }} />
+                <KeyboardArrowRight />
               </IconButton>
             )}
             <span>{title1}</span>
@@ -105,9 +105,9 @@ export default function MobileTopBar(props) {
                 onClick={() => {
                   navigate(back2);
                 }}
-                size="large"
+                className="glassButton"
               >
-                <KeyboardArrowLeft style={{ color: "white" }} />
+                <KeyboardArrowLeft />
               </IconButton>
             )}
             {!!next2 && (
@@ -115,9 +115,9 @@ export default function MobileTopBar(props) {
                 onClick={() => {
                   navigate(next2);
                 }}
-                size="large"
+                className="glassButton"
               >
-                <KeyboardArrowRight style={{ color: "white" }} />
+                <KeyboardArrowRight />
               </IconButton>
             )}
             <span>{title2}</span>

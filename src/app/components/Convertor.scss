@@ -1,7 +1,6 @@
 @use "../../www/styles/variables";
 
 .convertor {
-
   header {
     padding: 12px 10px 12px 10px;
     display: flex;
@@ -12,7 +11,7 @@
     justify-content: center;
     z-index: 100;
     flex-shrink: 0;
-    background: var(--parper-color);
+    background: var(--paper-color);
 
     .searchInput {
       display: flex;
@@ -26,12 +25,16 @@
         position: absolute;
         margin-top: -10px;
         right: 10px;
-        transition: opacity 200ms, margin 200ms;
+        transition:
+          opacity 200ms,
+          margin 200ms;
         &.show {
           opacity: 0.9;
           margin-top: 0px;
           right: 10px;
-          transition: opacity 200ms, margin 200ms;
+          transition:
+            opacity 200ms,
+            margin 200ms;
         }
       }
     }
@@ -44,15 +47,18 @@
 
   // Desktop only
   @media screen and (min-width: variables.$smallScreen) {
-
     position: absolute;
-    top: 0; bottom: 0; left: 0; right: 0;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
 
-    header, div.content {
+    header,
+    div.content {
       width: 100%;
       background: var(--paper-color);
       z-index: 10;
@@ -70,12 +76,10 @@
       margin: 0 0 0px 0;
       overflow: auto;
     }
-
   }
 
   // Mobile only
   @media screen and (max-width: variables.$smallScreen - 1px) {
-
     header {
       position: -webkit-sticky; /* Safari */
       position: sticky;
@@ -84,5 +88,4 @@
       border-bottom: solid 1px var(--divider-color);
     }
   }
-
 }

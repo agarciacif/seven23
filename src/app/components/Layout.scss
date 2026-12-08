@@ -8,27 +8,31 @@ $animation-duration-nav: 300ms;
 .launcherMode {
   @media screen and (min-width: variables.$smallScreen) {
     aside.navigation {
-      transition: width $animation-duration-width, opacity $animation-duration-nav $animation-duration-width - $animation-duration-nav;
+      transition:
+        width $animation-duration-width,
+        opacity $animation-duration-nav $animation-duration-width -
+          $animation-duration-nav;
       transition-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
       nav {
         left: 0px;
-        transition: left $animation-duration-nav $animation-duration-width - $animation-duration-nav;
+        transition: left $animation-duration-nav $animation-duration-width -
+          $animation-duration-nav;
       }
     }
 
     #content {
       @keyframes launcherAnimation {
         0% {
-          background: var(--paper-color);
+          background: transparent;
         }
         20% {
-          background: var(--paper-color);
+          background: transparent;
         }
         60% {
-          background: var(--animation-color);
+          background: var(--elevated-color);
         }
         100% {
-          background: var(--paper-color);
+          background: transparent;
         }
       }
       animation: launcherAnimation $animation-duration-width;
@@ -62,7 +66,9 @@ $animation-duration-nav: 300ms;
     aside.navigation {
       opacity: 0;
       visibility: hidden;
-      transition: opacity $animation-duration-nav, visibility 0s $animation-duration-nav;
+      transition:
+        opacity $animation-duration-nav,
+        visibility 0s $animation-duration-nav;
 
       // Tail on the side
       @media screen and (min-width: variables.$smallScreen) {
@@ -80,13 +86,12 @@ $animation-duration-nav: 300ms;
       }
     }
   }
-
 }
-
 
 // App container is define within static index.html
 #app {
-  #appContainer { // main.js
+  #appContainer {
+    // main.js
     // Position fixed disable elastic scroll on iOS devices
     position: absolute;
     top: 0;
@@ -96,8 +101,23 @@ $animation-duration-nav: 300ms;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background: var(--primary-color-background);
-    transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
+    background: var(--background-color);
+
+    // Ambient gradient behind everything, tinted per section by --ambient-color
+    &:before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 40vh;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ambient-color) 60%, transparent),
+        transparent 40vh
+      );
+    }
 
     @media screen and (min-width: variables.$smallScreen) {
       padding-top: env(safe-area-inset-top);
@@ -111,15 +131,15 @@ $animation-duration-nav: 300ms;
       left: 0px;
       right: 0px;
       height: env(safe-area-inset-top);
-      background: var(--primary-color-background);
-      transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
+      background: transparent;
     }
 
     // Title and UserButton for Mobile view
     #container_header {
+      position: relative;
+      z-index: 1;
       margin-top: env(safe-area-inset-top);
-      background: var(--primary-color-background);
-      transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
+      background: transparent;
     }
 
     #container {
@@ -129,8 +149,9 @@ $animation-duration-nav: 300ms;
       overflow: hidden;
       // background-color: var(--background-color);
       color: var(--text-color);
-      background: var(--primary-color);
-      transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
+      position: relative;
+      z-index: 1;
+      background: transparent;
 
       & > div {
         height: 100%;
@@ -141,11 +162,6 @@ $animation-duration-nav: 300ms;
         flex-direction: column-reverse;
       }
 
-      @media screen and (min-width: variables.$smallScreen) {
-        border-radius: variables.$radiusCorner 0 0 variables.$radiusCorner;
-        overflow: hidden;
-      }
-
       #content {
         overflow: hidden;
         position: relative;
@@ -154,27 +170,13 @@ $animation-duration-nav: 300ms;
         flex-shrink: 1;
         flex-grow: 1;
 
-        background-color: var(--paper-color);
-
-        @media screen and (max-width: variables.$smallScreen - 1px) {
-          border-radius: variables.$radiusCorner variables.$radiusCorner 0 0;
-          overflow: hidden;
-        }
+        z-index: 1;
+        background-color: transparent;
 
         // Dekstop view
         @media screen and (min-width: variables.$smallScreen) {
           border-radius: variables.$radiusCorner 0 0 variables.$radiusCorner;
           overflow: hidden;
-
-          &:before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: var(--primary-color);
-            opacity: variables.$layoutBackgroundOpacity;
-            transition: all 800ms;
-          }
-
         }
 
         main {
@@ -192,9 +194,4 @@ $animation-duration-nav: 300ms;
       }
     }
   }
-}
-
-
-.launcherMode #content:before {
-  visibility: hidden;
 }

@@ -19,7 +19,9 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: black;
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     z-index: -1;
     opacity: 0;
     transition: opacity 0.3s 0.2s;
@@ -30,11 +32,15 @@
     width: 100%;
 
     margin-top: env(safe-area-inset-top);
-    background: transparent;
+    background: var(--paper-color);
+    border-radius: variables.$radiusCorner;
+    box-shadow: none;
 
     // Animation
     opacity: 0;
-    transition: transform 0.3s, opacity 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s;
 
     @media screen and (max-width: variables.$modalFullScreen - 1px) {
       position: absolute;
@@ -43,6 +49,7 @@
       left: 0;
       right: 0;
       transform: translateY(20px);
+      border-radius: variables.$radiusCorner variables.$radiusCorner 0 0;
     }
 
     @media screen and (min-width: variables.$modalFullScreen) {
@@ -51,16 +58,16 @@
       bottom: 0;
       right: 0;
       width: 400px;
+      margin: 12px 12px 12px 0;
       transform: translateX(20px);
     }
-
   }
 
   &.open {
     visibility: visible;
     transition: visibility 0s;
     &:before {
-      opacity: 0.2;
+      opacity: 1;
       transition: opacity 0.3s;
     }
     .modalContentCard {
@@ -73,7 +80,9 @@
         transform: translateX(0px);
       }
 
-      transition: transform 0.3s 0.1s, opacity 0.3s 0.1s;
+      transition:
+        transform 0.3s 0.1s,
+        opacity 0.3s 0.1s;
     }
   }
 }

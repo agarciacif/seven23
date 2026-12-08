@@ -1,5 +1,6 @@
-.dropzone {
+@use "../../../../www/styles/variables";
 
+.dropzone {
   font-size: 0.8em;
   display: flex;
   align-items: center;
@@ -9,7 +10,7 @@
   text-align: center;
   border: dashed 2px var(--divider-color);
   color: var(--text-color);
-  border-radius: 8px;
+  border-radius: variables.$radiusCorner;
   cursor: pointer;
 
   &:hover {
@@ -24,12 +25,16 @@
     flex-direction: column;
     justify-content: center;
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     overflow: hidden;
 
-    p, em {
+    p,
+    em {
       padding-left: 16px;
       padding-right: 16px;
-    } 
+    }
   }
 }

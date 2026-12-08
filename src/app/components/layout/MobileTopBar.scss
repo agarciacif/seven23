@@ -2,112 +2,140 @@
 @use "sass:math";
 
 .wrapper {
-    background: var(--primary-color);
-    border-radius: variables.$radiusCorner variables.$radiusCorner 0 0;
-    overflow: hidden;
-    transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
+  background: transparent;
+  overflow: hidden;
 
+  display: flex;
+  flex-direction: column;
+
+  min-height: 62px;
+
+  position: relative;
+
+  padding-top: 6px;
+  padding-right: calc(8px + env(safe-area-inset-right));
+  padding-bottom: 0px;
+  padding-left: calc(0px + env(safe-area-inset-left));
+
+  .container_header_title {
+    width: 100%;
     display: flex;
-    flex-direction: column;
+    padding-top: 2px;
 
-    min-height: 62px;
-
-    position: relative;
-
-    padding-top: 6px;
-    padding-right: calc(8px + env(safe-area-inset-right));
-    padding-bottom: 0px;
-    padding-left: calc(0px + env(safe-area-inset-left));
-
-    .container_header_title {
-
-      width: 100%;
+    div.title {
+      flex-grow: 1;
       display: flex;
-      padding-top: 2px;
+      align-items: center;
+      color: var(--text-color);
+      font-size: 22px !important;
+      line-height: 28px;
+      letter-spacing: -0.01em;
+      width: 100%;
+      margin: 0 12px 0 8px;
+      font-weight: 500;
+      position: relative;
 
-      div.title {
-        flex-grow: 1;
+      &.showTitle1 {
+        div:first-child {
+          opacity: 1;
+          visibility: visible;
+          transform: translateX(0px);
+          transition:
+            visibility 0s,
+            opacity variables.$durationTitleHeaderContainer
+              math.div(variables.$durationTitleHeaderContainer, 3),
+            transform variables.$durationTitleHeaderContainer
+              math.div(variables.$durationTitleHeaderContainer, 3);
+        }
+
+        div:last-child {
+          opacity: 0;
+          visibility: hidden;
+          transform: translateX(10px);
+          transition:
+            visibility 0s variables.$durationTitleHeaderContainer,
+            opacity variables.$durationTitleHeaderContainer,
+            transform variables.$durationTitleHeaderContainer;
+        }
+      }
+
+      &.showTitle2 {
+        div:first-child {
+          opacity: 0;
+          visibility: hidden;
+          transform: translateX(10px);
+          transition:
+            visibility 0s variables.$durationTitleHeaderContainer,
+            opacity variables.$durationTitleHeaderContainer,
+            transform variables.$durationTitleHeaderContainer;
+        }
+
+        div:last-child {
+          opacity: 1;
+          visibility: visible;
+          transform: translateX(0px);
+          transition:
+            visibility 0s,
+            opacity variables.$durationTitleHeaderContainer
+              math.div(variables.$durationTitleHeaderContainer, 3),
+            transform variables.$durationTitleHeaderContainer
+              math.div(variables.$durationTitleHeaderContainer, 3);
+        }
+      }
+
+      div {
+        position: absolute;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+        left: 0;
+        right: 0;
         display: flex;
         align-items: center;
-        color: white;
-        font-size: 18px !important;
-        text-transform: uppercase;
-        width: 100%;
-        margin: 0 20px 0 8px;
-        font-weight: 700;
-        position: relative;
 
-        &.showTitle1 {
-
-          div:first-child {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(0px);
-            transition: visibility 0s, opacity variables.$durationTitleHeaderContainer math.div(variables.$durationTitleHeaderContainer, 3), transform variables.$durationTitleHeaderContainer math.div(variables.$durationTitleHeaderContainer, 3);
-          }
-
-          div:last-child {
-            opacity: 0;
-            visibility: hidden;
-            transform: translateX(10px);
-            transition: visibility 0s variables.$durationTitleHeaderContainer, opacity variables.$durationTitleHeaderContainer, transform variables.$durationTitleHeaderContainer;
-          }
-        }
-
-        &.showTitle2 {
-
-          div:first-child {
-            opacity: 0;
-            visibility: hidden;
-            transform: translateX(10px);
-            transition: visibility 0s variables.$durationTitleHeaderContainer, opacity variables.$durationTitleHeaderContainer, transform variables.$durationTitleHeaderContainer;
-          }
-
-          div:last-child {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(0px);
-            transition: visibility 0s, opacity variables.$durationTitleHeaderContainer math.div(variables.$durationTitleHeaderContainer, 3), transform variables.$durationTitleHeaderContainer math.div(variables.$durationTitleHeaderContainer, 3);
-          }
-        }
-
-        div {
-          position: absolute;
+        span {
+          padding-left: 20px;
+          min-width: 0;
+          overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          overflow: hidden;
-          left: 0;
-          right: 0;
-          display: flex;
-          align-items: center;
-
-          span {
-            padding-left: 20px;
-          }
-
-          &.hasBackButton {
-            span {
-              padding-left: 8px;
-            }
-          }
         }
-      }
 
-      div.menu {
-        opacity: 0;
-        transition: opacity 400ms;
-
-        &.show {
-          opacity: 1;
-          transition: opacity 400ms;
+        &.hasBackButton {
+          span {
+            padding-left: 8px;
+          }
         }
       }
     }
 
-    #container_header_component {
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-      transition: height 200ms;
+    // Circular glass icon buttons (back / next)
+    .glassButton {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      color: var(--text-color);
+      background: var(--glass-color);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+      margin-left: 8px;
+    }
+
+    div.menu {
+      opacity: 0;
+      transition: opacity 400ms;
+
+      &.show {
+        opacity: 1;
+        transition: opacity 400ms;
+      }
     }
   }
+
+  #container_header_component {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    transition: height 200ms;
+  }
+}
