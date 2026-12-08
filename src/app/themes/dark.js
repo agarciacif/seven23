@@ -1,79 +1,45 @@
-import {
-  blue,
-  blueGrey,
-  brown,
-  cyan,
-  deepOrange,
-  green,
-  grey,
-  indigo,
-  orange,
-  pink,
-  red,
-} from "@mui/material/colors";
-
 const darktheme = {
   palette: {
     mode: "dark",
-    primary: blue,
+    primary: { main: "#7B9BFF" },
     background: {
-      paper: grey[900],
+      default: "#000000",
+      paper: "#16171A",
     },
-    transparent: {},
-    text: {},
+    elevated: "#232428",
+    glass: "rgba(44, 44, 48, 0.72)",
+    cta: { bg: "#FFFFFF", text: "#000000" },
+    accent: "#7B9BFF",
+    divider: "rgba(255, 255, 255, 0.08)",
+    transparent: {
+      default: "rgba(0, 0, 0, 0)",
+      paper: "rgba(22, 23, 26, 0)",
+    },
+    text: {
+      primary: "#FFFFFF",
+      secondary: "#8E9099",
+      tertiary: "#5C5E66",
+    },
     numbers: {
-      red: red[300],
-      blue: blue[300],
-      green: green[300],
-      yellow: orange[300],
+      red: "#FF6B78",
+      blue: "#FFFFFF", // balances: neutral, per design system
+      green: "#3DDBA4",
+      yellow: "#FFC53D",
     },
+    categorical: [
+      "#2AAEFC",
+      "#6E8BFF",
+      "#B05CF5",
+      "#FF7A45",
+      "#3DDBA4",
+      "#FFC53D",
+    ],
     brand: {
       nomadlist: "rgb(255, 71, 66)",
     },
     cardheader: "rgba(255, 255, 255, 0.12)",
     animated: {
-      paper: grey[500],
-    },
-    // Define color per category in theme to adjust constrast
-    default: {
-      primary: blue,
-      main: blue[800],
-    },
-    dashboard: {
-      primary: blue,
-      main: blue[800],
-    },
-    transactions: {
-      primary: cyan,
-      main: cyan[800],
-    },
-    categories: {
-      primary: green,
-      main: green[700],
-    },
-    changes: {
-      primary: orange,
-      main: deepOrange[700],
-    },
-    report: {
-      primary: indigo,
-      main: indigo[500],
-    },
-    settings: {
-      primary: blueGrey,
-      main: blueGrey[800],
-    },
-    search: {
-      primary: pink,
-      main: pink[800],
-    },
-    convertor: {
-      primary: brown,
-      main: brown[700],
-    },
-    nomadlist: {
-      primary: red,
-      main: "rgb(800, 71, 66)",
+      paper: "#232428",
     },
   },
 };

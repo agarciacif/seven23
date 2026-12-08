@@ -12,7 +12,7 @@ const initialState = {
   last_seen: new Date(),
   isConfidential: false,
   isDeveloper: false,
-  theme: "light", // 'dark' or 'light'
+  theme: "dark", // 'dark' or 'light'
 };
 
 // Non persisting reducer to store loading animation

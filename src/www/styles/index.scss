@@ -27,14 +27,34 @@ html {
   --divider-color: grey;
   --text-color: black;
   --cardheader-color: lightGrey;
+  --elevated-color: lightGrey;
+  --glass-color: white;
+  --text-secondary-color: grey;
+  --text-tertiary-color: grey;
+  --accent-color: blue;
+  --cta-color: black;
+  --cta-text-color: white;
+  --ambient-color: transparent;
 
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  font-family:
+    "Inter Variable",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif,
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Segoe UI Symbol";
   color: var(--text-color);
   line-height: 1.3em;
+  font-variant-numeric: tabular-nums;
 }
 
-html, body {
+html,
+body {
   background: var(--html-background-color);
 }
 
@@ -70,7 +90,7 @@ a {
   overflow: hidden;
 
   &:after {
-    content: '';
+    content: "";
     opacity: 1;
     background: var(--primary-color);
     position: absolute;
@@ -93,14 +113,16 @@ a {
     font-size: 0.7em;
   }
 
-  &.selected, &.current {
+  &.selected,
+  &.current {
     border: solid 2px var(--primary-color);
     position: relative;
 
     &:before {
-      content: 'selected';
+      content: "selected";
       position: absolute;
-      top: 0; right: 8px;
+      top: 0;
+      right: 8px;
       font-weight: bold;
       font-size: 0.5em;
       text-transform: uppercase;
@@ -113,7 +135,7 @@ a {
 
   &.current {
     &:before {
-      content: '';
+      content: "";
     }
   }
 }
