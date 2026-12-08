@@ -2,23 +2,18 @@ import moment from "moment";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-import InfoIcon from "@mui/icons-material/Info";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import ReplayIcon from "@mui/icons-material/Replay";
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
-import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 
 import AppActions from "../../actions/AppActions";
 import TransactionActions from "../../actions/TransactionActions";
 
-import { useTheme } from "../../theme";
-import { Amount, ColoredAmount } from "../currency/Amount";
+import { Amount } from "../currency/Amount";
 import CustomToolTip from "../tooltip/CustomToolTip";
 import TransactionForm from "../transactions/TransactionForm";
+import TransactionRow from "./TransactionRow";
 
 import "./TransactionList.scss";
 
@@ -44,23 +39,21 @@ function sortingFunction(a, b) {
 
 export default function TransactionList(props) {
   const dispatch = useDispatch();
-  const theme = useTheme();
 
   const categories = useSelector((state) =>
-    state.categories ? state.categories.list : null
+    state.categories ? state.categories.list : null,
   );
-  const currencies = useSelector((state) => state.currencies);
   const selectedCurrency = useSelector((state) =>
     state.currencies && Array.isArray(state.currencies)
       ? state.currencies.find((c) => c.id === state.account.currency)
-      : null
+      : null,
   );
 
   const dateFormat = props.dateFormat || "ddd D";
 
   // Pagination
   const [pagination, setPagination] = useState(
-    props.pagination ? parseInt(props.pagination) : null
+    props.pagination ? parseInt(props.pagination) : null,
   );
   const more = () => {
     setPagination(pagination + parseInt(props.pagination));
@@ -112,21 +105,6 @@ export default function TransactionList(props) {
     setAnchorEl(null);
   };
 
-  //
-  // UI method to display a transaction breadcrumb
-  //
-  const categoryBreadcrumb = (id) => {
-    const result = [];
-    const category = categories.find((category) => category.id == id);
-    if (category) {
-      if (category.parent) {
-        result.push(categoryBreadcrumb(category.parent));
-      }
-      result.push(category.name);
-    }
-    return result;
-  };
-
   const handleDeleteTransaction = (transaction) => {
     dispatch(TransactionActions.delete(transaction));
   };
@@ -138,8 +116,8 @@ export default function TransactionList(props) {
           transaction={transaction}
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
+        />,
+      ),
     );
   };
 
@@ -152,207 +130,58 @@ export default function TransactionList(props) {
 
   if (props.isLoading) {
     return (
-      <>
-        <div style={{ width: "100%" }}>
-          <table className="transactionList">
-            <tbody>
-              {[
-                "w220",
-                "w250",
-                "w220",
-                "w220",
-                "w120",
-                "w250",
-                "w220",
-                "w220",
-                "w150",
-                "w250",
-                "w220",
-                "w220",
-                "w220",
-                "w220",
-                "w120",
-                "w250",
-                "w220",
-                "w220",
-                "w150",
-                "w250",
-                "w220",
-                "w220",
-              ].map((value, index) => {
-                return (
-                  <tr key={`${index}`}>
-                    <td>
-                      <span className={"loading w80"} />
-                    </td>
-                    <td style={{ paddingLeft: "12px" }}>
-                      <span className={"loading " + value} />
-                      <br />
-                      <span className={"loading w80"} />
-                    </td>
-                    <td>
-                      <IconButton disabled={true} size="large">
-                        <MoreVertIcon fontSize="small" color="action" />
-                      </IconButton>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className="transactionList">
+        <div className="dayCard">
+          {["w220", "w250", "w120", "w220", "w150", "w250", "w220", "w120"].map(
+            (value, index) => (
+              <div className="txRow" key={index}>
+                <span className="avatar loading" />
+                <div className="main">
+                  <span className={"loading " + value} />
+                  <br />
+                  <span className="loading w80" />
+                </div>
+                <div className="amount">
+                  <span className="loading w80" />
+                </div>
+              </div>
+            ),
+          )}
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <div style={{ width: "100%" }}>
-      <table className="transactionList">
-        <tbody>
-          {Object.keys(perDate).map((key) => {
-            // Calculate sum of amounts for this date using reduce (only negative values)
-            const totalAmount = perDate[key].reduce(
-              (sum, transaction) =>
-                transaction.amount < 0 ? sum + transaction.amount : sum,
-              0
-            );
-            const res = []; // Array of days
-            // For each transaction
-            perDate[key].map((item, index) => {
-              // Add price tag
-              const isRecurrentNew = item.frequency && item.duration;
-              if (index === 0) {
-                res.push(
-                  <tr key={`date-${key}`}>
-                    <th>
-                      <CustomToolTip
-                        title={
-                          <Amount
-                            value={totalAmount}
-                            currency={selectedCurrency}
-                          />
-                        }
-                        placement="right"
-                        arrow
-                      >
-                        <h3>{moment(key).format(dateFormat)}</h3>
-                      </CustomToolTip>
-                    </th>
-                  </tr>
-                );
-              }
-
-              res.push(
-                <tr
+    <div className="transactionList">
+      {Object.keys(perDate).map((key) => {
+        // Sum of negative amounts for this date (shown in the date tooltip)
+        const totalAmount = perDate[key].reduce(
+          (sum, transaction) =>
+            transaction.amount < 0 ? sum + transaction.amount : sum,
+          0,
+        );
+        return (
+          <section key={`date-${key}`}>
+            <CustomToolTip
+              title={<Amount value={totalAmount} currency={selectedCurrency} />}
+              placement="right"
+              arrow
+            >
+              <h3 className="dayHeader">{moment(key).format(dateFormat)}</h3>
+            </CustomToolTip>
+            <div className="dayCard">
+              {perDate[key].map((item, index) => (
+                <TransactionRow
                   key={item.id || `${key}-${index}`}
-                  className={`${index === 0 && "hasDateChip"} ${item.isPending && "isPending"}`}
-                >
-                  <td style={{ paddingLeft: "8px" }}>
-                    <ColoredAmount
-                      tabularNums
-                      value={item.amount}
-                      isPending={item.isPending}
-                      currency={selectedCurrency}
-                      accurate={item.isConversionAccurate}
-                    />
-                    {item.isPending && (
-                      <>
-                        <p>Pending</p>
-                      </>
-                    )}
-                  </td>
-                  <td style={{ paddingLeft: "12px" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div>
-                        {item.name}
-                        {isRecurrentNew && (
-                          <ReplayIcon
-                            sx={{
-                              opacity: 0.8,
-                              width: "1rem",
-                              height: "1rem",
-                              marginLeft: "4px",
-                              verticalAlign: "bottom",
-                            }}
-                          />
-                        )}
-                        {isRecurrentNew && item.isLastRecurrence && (
-                          <Box
-                            component="span"
-                            sx={{
-                              opacity: 0.8,
-                              fontSize: "0.8em",
-                              marginLeft: "4px",
-                              color: theme.palette.numbers.red,
-                            }}
-                          >
-                            Last recurrence
-                          </Box>
-                        )}
-                        {(!!item.category ||
-                          selectedCurrency.id !== item.originalCurrency) && (
-                          <>
-                            <br />
-                            <span style={{ opacity: 0.8, fontSize: "0.8em" }}>
-                              {item.category && categories
-                                ? `${categoryBreadcrumb(item.category).join(" \\ ")}`
-                                : ""}
-                              {selectedCurrency.id !== item.originalCurrency
-                                ? item.category
-                                  ? " \\ "
-                                  : ""
-                                : ""}
-                              {selectedCurrency.id !== item.originalCurrency ? (
-                                <Amount
-                                  value={item.originalAmount}
-                                  currency={currencies.find(
-                                    (c) => c.id === item.originalCurrency
-                                  )}
-                                />
-                              ) : (
-                                ""
-                              )}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <div>
-                        {item.notes && (
-                          <CustomToolTip
-                            title={item.notes}
-                            placement="left"
-                            arrow
-                          >
-                            <IconButton size="small">
-                              <InfoIcon fontSize="small" color="action" />
-                            </IconButton>
-                          </CustomToolTip>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <IconButton
-                      onClick={(event) => _openActionMenu(event, item)}
-                      size="large"
-                    >
-                      <MoreVertIcon fontSize="small" color="action" />
-                    </IconButton>
-                  </td>
-                </tr>
-              );
-            });
-
-            return res;
-          })}
-        </tbody>
-      </table>
+                  item={item}
+                  onMenu={_openActionMenu}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       <Menu
         anchorEl={anchorEl}

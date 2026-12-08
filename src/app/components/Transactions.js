@@ -56,11 +56,9 @@ import {
   filteringPendingsFunction,
 } from "../utils/transaction";
 
-import { Amount } from "./currency/Amount";
+import { Amount, BalancedAmount } from "./currency/Amount";
 
 import LayoutDoublePanel from "./layout/LayoutDoublePanel";
-
-import BalanceComponent from "./dashboard/BalanceComponent";
 
 const CATEGORY_LIST_LIMIT = 6;
 
@@ -71,7 +69,7 @@ export default function Transactions(props) {
   const location = useLocation();
   const theme = useTheme();
   const [dateBegin, setDateBegin] = useState(
-    () => new Date(params.year, params.month - 1, 1)
+    () => new Date(params.year, params.month - 1, 1),
   );
 
   const [filters, setFilters] = useState(
@@ -82,20 +80,20 @@ export default function Transactions(props) {
             value: new Date(params.year, params.month - 1, params.day),
           },
         ]
-      : []
+      : [],
   );
 
   const accountCurrencyId = useSelector((state) => state.account.currency);
   const currencies = useSelector((state) => state.currencies);
   const [selectedCurrency, setSelectedCurrency] = useState(() =>
-    currencies.find((c) => c.id === accountCurrencyId)
+    currencies.find((c) => c.id === accountCurrencyId),
   );
 
   const [statistics, setStatistics] = useState(null);
   const [showPercent, setShowPercent] = useState(false);
   const transactions = useSelector((state) => state.transactions);
   const categories = useSelector((state) =>
-    state.categories ? state.categories.list : null
+    state.categories ? state.categories.list : null,
   );
 
   const [hasPendingFilter, setHasPendingFilter] = useState(false);
@@ -111,8 +109,8 @@ export default function Transactions(props) {
         "/transactions/" +
           moment(newDate).subtract(1, "month").format("YYYY/M"),
         "/transactions/" + moment(newDate).add(1, "month").format("YYYY/M"),
-        72
-      )
+        72,
+      ),
     );
   }, [location]);
 
@@ -148,13 +146,13 @@ export default function Transactions(props) {
 
     function applyFilters(result) {
       let filtered_transactions = result.transactions.filter((transaction) =>
-        filteringCategoryFunction(transaction, useFilters)
+        filteringCategoryFunction(transaction, useFilters),
       );
       filtered_transactions = filtered_transactions.filter((t) =>
-        filteringPendingsFunction(t, useFilters)
+        filteringPendingsFunction(t, useFilters),
       );
       filtered_transactions = filtered_transactions.filter((t) =>
-        filteringDateFunction(t, useFilters)
+        filteringDateFunction(t, useFilters),
       );
 
       const filtered_stats = {
@@ -179,7 +177,7 @@ export default function Transactions(props) {
         Object.assign({}, result, {
           filtered_transactions,
           filtered_stats,
-        })
+        }),
       );
     }
 
@@ -189,8 +187,8 @@ export default function Transactions(props) {
       dispatch(
         StatisticsActions.perDate(
           dateToRefresh,
-          moment(dateToRefresh).endOf("month").toDate()
-        )
+          moment(dateToRefresh).endOf("month").toDate(),
+        ),
       ).then(applyFilters);
     }
   }
@@ -219,8 +217,8 @@ export default function Transactions(props) {
           transaction={transaction}
           onSubmit={handleCloseTransaction}
           onClose={handleCloseTransaction}
-        />
-      )
+        />,
+      ),
     );
   };
 
@@ -231,7 +229,8 @@ export default function Transactions(props) {
   const _goMonthBefore = () => {
     setStatistics(null);
     navigate(
-      "/transactions/" + moment(dateBegin).subtract(1, "month").format("YYYY/M")
+      "/transactions/" +
+        moment(dateBegin).subtract(1, "month").format("YYYY/M"),
     );
   };
 
@@ -239,7 +238,7 @@ export default function Transactions(props) {
     // setDateBegin(moment(dateBegin.add(1, "month")));
     setStatistics(null);
     navigate(
-      "/transactions/" + moment(dateBegin).add(1, "month").format("YYYY/M")
+      "/transactions/" + moment(dateBegin).add(1, "month").format("YYYY/M"),
     );
   };
 
@@ -250,8 +249,8 @@ export default function Transactions(props) {
       dispatch(
         AppActions.setFloatingAddButton(
           () => handleOpenTransaction(),
-          !!statistics
-        )
+          !!statistics,
+        ),
       );
     } else {
       dispatch(AppActions.closeFloatingAddButton());
@@ -266,24 +265,6 @@ export default function Transactions(props) {
         <>
           {/* FIRST COLUMN */}
           <div className="transactions_aside">
-            {/* BALANCE */}
-            <div
-              className="transactions_view hideMobile"
-              style={{ margin: "8px", borderRadius: "12px" }}
-            >
-              <BalanceComponent
-                label={"Balance"}
-                balance={
-                  statistics
-                    ? statistics?.filtered_stats?.expenses +
-                      statistics?.filtered_stats?.incomes
-                    : null
-                }
-                incomes={statistics?.filtered_stats?.incomes}
-                expenses={statistics?.filtered_stats?.expenses}
-              />
-            </div>
-
             {/* WARNING MESSAGE */}
             {statistics &&
               statistics.stats &&
@@ -346,7 +327,7 @@ export default function Transactions(props) {
                 <Box className="categoriesList" sx={{ pb: 4 }}>
                   {statistics.stats.perCategoriesArray.map((item, index) => {
                     const filterIndex = filters.findIndex(
-                      (filter) => filter.value === item.id
+                      (filter) => filter.value === item.id,
                     );
                     const category = categories.find((c) => {
                       return c.id == item.id;
@@ -469,7 +450,7 @@ export default function Transactions(props) {
                           />
                         </Button>
                       );
-                    }
+                    },
                   )}
                 </div>
               )}
@@ -774,9 +755,10 @@ export default function Transactions(props) {
             </Box>
             <div className="layout_header_tabs">
               <Tabs
-                centered
-                variant="fullWidth"
+                variant="scrollable"
+                scrollButtons={false}
                 textColor="inherit"
+                className="chipTabs"
                 value={tabs}
                 onChange={(event, value) => {
                   setTabs(value);
@@ -794,7 +776,6 @@ export default function Transactions(props) {
                             : "s"
                         }`
                   }
-                  sx={{ color: "white" }}
                   value="transactions"
                   disabled={!statistics}
                 />
@@ -808,37 +789,71 @@ export default function Transactions(props) {
                             : "ies"
                         }`
                   }
-                  sx={{ color: "white" }}
                   value="categories"
                   disabled={!statistics}
                 />
               </Tabs>
             </div>
           </header>,
-          ref
+          ref,
         )}
 
       {/* HEADER FOR DESKTOP */}
       <div className="hideMobile header">
-        <IconButton
-          className="previous"
-          onClick={_goMonthBefore}
-          disabled={!statistics}
-          size="large"
-        >
-          <NavigateBefore fontSize="small" sx={{ color: "white" }} />
-        </IconButton>
-        <h2 style={{ margin: 0, flexGrow: 1, textAlign: "center" }}>
-          {dateBegin ? moment(dateBegin).format("MMMM YYYY") : ""}
-        </h2>
-        <IconButton
-          className="next"
-          onClick={_goMonthNext}
-          disabled={!statistics}
-          size="large"
-        >
-          <NavigateNext fontSize="small" sx={{ color: "white" }} />
-        </IconButton>
+        <div className="monthSelector">
+          <IconButton
+            className="previous circleButton"
+            onClick={_goMonthBefore}
+            disabled={!statistics}
+          >
+            <NavigateBefore />
+          </IconButton>
+          <h2>{dateBegin ? moment(dateBegin).format("MMMM YYYY") : ""}</h2>
+          <IconButton
+            className="next circleButton"
+            onClick={_goMonthNext}
+            disabled={!statistics}
+          >
+            <NavigateNext />
+          </IconButton>
+        </div>
+        <div className="summary">
+          <div className="balanceFigure">
+            {statistics ? (
+              <BalancedAmount
+                dimDecimals
+                tabularNums
+                value={
+                  statistics.filtered_stats.expenses +
+                  statistics.filtered_stats.incomes
+                }
+                currency={selectedCurrency}
+              />
+            ) : (
+              <span className="loading w120" />
+            )}
+          </div>
+          <div className="delta">
+            {statistics ? (
+              <>
+                <span className="dot green" />
+                <Amount
+                  forceSign
+                  value={statistics.filtered_stats.incomes}
+                  currency={selectedCurrency}
+                />
+                <span className="dot red" />
+                <Amount
+                  value={statistics.filtered_stats.expenses}
+                  currency={selectedCurrency}
+                />
+                <span> · This month</span>
+              </>
+            ) : (
+              <span className="loading w220" />
+            )}
+          </div>
+        </div>
       </div>
     </LayoutDoublePanel>
   );
