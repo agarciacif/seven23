@@ -19,7 +19,7 @@ import ServerActions from "./ServerActions";
 import TransactionsActions from "./TransactionActions";
 
 const worker = new Worker(
-  new URL("../workers/Changes.worker.js", import.meta.url)
+  new URL("../workers/Changes.worker.js", import.meta.url),
 );
 
 var ChangesActions = {
@@ -36,7 +36,7 @@ var ChangesActions = {
 
             getState()
               .changes.list.filter(
-                (c) => sync_changes.create.indexOf(c.id) != -1
+                (c) => sync_changes.create.indexOf(c.id) != -1,
               )
               .forEach((change) => {
                 // Create a promise to encrypt data
@@ -50,6 +50,8 @@ var ChangesActions = {
                     blob.local_currency = change.local_currency;
                     blob.new_amount = change.new_amount;
                     blob.new_currency = change.new_currency;
+                    blob.location = change.location;
+                    blob.person = change.person;
                     encryption
                       .encrypt(blob)
                       .then((json) => {
@@ -62,6 +64,8 @@ var ChangesActions = {
                         delete change.local_currency;
                         delete change.new_amount;
                         delete change.new_currency;
+                        delete change.location;
+                        delete change.person;
 
                         changes.push(change);
                         resolve();
@@ -70,7 +74,7 @@ var ChangesActions = {
                         console.error(exception);
                         reject(exception);
                       });
-                  })
+                  }),
                 );
               });
             Promise.all(promises)
@@ -119,7 +123,7 @@ var ChangesActions = {
 
             getState()
               .changes.list.filter(
-                (c) => sync_changes.update.indexOf(c.id) != -1
+                (c) => sync_changes.update.indexOf(c.id) != -1,
               )
               .forEach((change) => {
                 // Create a promise to encrypt data
@@ -133,6 +137,8 @@ var ChangesActions = {
                     blob.local_currency = change.local_currency;
                     blob.new_amount = change.new_amount;
                     blob.new_currency = change.new_currency;
+                    blob.location = change.location;
+                    blob.person = change.person;
 
                     encryption
                       .encrypt(blob)
@@ -145,6 +151,8 @@ var ChangesActions = {
                         delete change.local_currency;
                         delete change.new_amount;
                         delete change.new_currency;
+                        delete change.location;
+                        delete change.person;
 
                         changes.push(change);
                         resolve();
@@ -153,7 +161,7 @@ var ChangesActions = {
                         console.error(exception);
                         reject(exception);
                       });
-                  })
+                  }),
                 );
               });
             Promise.all(promises)
@@ -621,10 +629,10 @@ var ChangesActions = {
         const change = Object.assign({}, item);
         change.date = stringToDate(change.date);
         change.local_currency = currencies.find(
-          (c) => c.id === change.local_currency
+          (c) => c.id === change.local_currency,
         );
         change.new_currency = currencies.find(
-          (c) => c.id === change.new_currency
+          (c) => c.id === change.new_currency,
         );
 
         if (currencyId) {

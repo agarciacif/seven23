@@ -75,7 +75,7 @@ function recursiveCategoryImport2(json, url, token, parent = null) {
                 resolve2();
               })
               .catch(reject2);
-          })
+          }),
         );
       });
       // all local are encrypted
@@ -96,7 +96,7 @@ function recursiveCategoryImport2(json, url, token, parent = null) {
                 local_promises.push(
                   new Promise((resolve3, reject3) => {
                     const old_category = categories.find(
-                      (c) => c.blob && c.blob === category.blob
+                      (c) => c.blob && c.blob === category.blob,
                     );
                     encryption
                       .decrypt(category.blob)
@@ -130,7 +130,7 @@ function recursiveCategoryImport2(json, url, token, parent = null) {
                           .catch(reject3);
                       })
                       .catch(reject3);
-                  })
+                  }),
                 );
               });
               Promise.all(local_promises).then(resolve).catch(reject);
@@ -284,6 +284,8 @@ onmessage = function (event) {
                       blob.local_currency = change.local_currency;
                       blob.new_amount = change.new_amount;
                       blob.new_currency = change.new_currency;
+                      blob.location = change.location;
+                      blob.person = change.person;
 
                       encryption
                         .encrypt(blob)
@@ -296,6 +298,8 @@ onmessage = function (event) {
                           delete change.local_currency;
                           delete change.new_amount;
                           delete change.new_currency;
+                          delete change.location;
+                          delete change.person;
 
                           changes.push(change);
 
@@ -304,7 +308,7 @@ onmessage = function (event) {
                         .catch((exception) => {
                           reject(exception);
                         });
-                    })
+                    }),
                   );
                 });
 
@@ -342,7 +346,7 @@ onmessage = function (event) {
                                   reject();
                                 });
                             });
-                          })
+                          }),
                         );
                       });
 
@@ -402,7 +406,7 @@ onmessage = function (event) {
                         .catch((exception) => {
                           reject(exception);
                         });
-                    })
+                    }),
                   );
                 });
 
@@ -431,7 +435,7 @@ onmessage = function (event) {
                                   transaction = Object.assign(
                                     {},
                                     transaction,
-                                    json
+                                    json,
                                   );
 
                                   storage
@@ -440,7 +444,7 @@ onmessage = function (event) {
                                       connection
                                         .transaction(
                                           "transactions",
-                                          "readwrite"
+                                          "readwrite",
                                         )
                                         .objectStore("transactions")
                                         .put(transaction);
@@ -451,7 +455,7 @@ onmessage = function (event) {
                                       reject(exception);
                                     });
                                 });
-                            })
+                            }),
                           );
                         });
 
@@ -511,7 +515,7 @@ onmessage = function (event) {
                   new Promise((resolve, reject) => {
                     encryption
                       .decrypt(
-                        account.preferences === "" ? "{}" : account.preferences
+                        account.preferences === "" ? "{}" : account.preferences,
                       )
                       .then((json) => {
                         delete account.preferences;
@@ -521,7 +525,7 @@ onmessage = function (event) {
                         });
                         resolve();
                       });
-                  })
+                  }),
                 );
               }
             });
@@ -537,13 +541,13 @@ onmessage = function (event) {
                           .encrypt(
                             account.preferences === ""
                               ? "{}"
-                              : account.preferences
+                              : account.preferences,
                           )
                           .then((json) => {
                             account.preferences = json;
                             resolve();
                           });
-                      })
+                      }),
                     );
                   });
 

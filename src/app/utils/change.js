@@ -45,6 +45,8 @@ function getChangeChain(accountId) {
                 id: changes[i].id,
                 account: changes[i].account,
                 name: changes[i].name,
+                location: changes[i].location,
+                person: changes[i].person,
                 local_amount: changes[i].local_amount,
                 local_currency: changes[i].local_currency,
                 new_amount: changes[i].new_amount,
