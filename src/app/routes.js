@@ -152,7 +152,7 @@ const routes = [
       // HAS ACCOUNT
       {
         path: "dashboard",
-        title: "Dashboard",
+        title: "Home",
         element: (
           <GuardHasAccount>
             <Dashboard />
@@ -161,7 +161,7 @@ const routes = [
       },
       {
         path: "report",
-        title: "Report",
+        title: "Spending",
         element: (
           <GuardHasAccount>
             <Report />
