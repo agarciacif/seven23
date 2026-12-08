@@ -19,6 +19,7 @@ import AppActions from "./actions/AppActions";
 import { register } from "swiper/element/bundle";
 register();
 
+import "@fontsource-variable/inter";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
