@@ -27,10 +27,10 @@ export default function CalendarGraph({
   const theme = useTheme();
   const [animateLoading, setAnimateLoading] = useState(Boolean(isLoading));
   const selectedCurrency = useSelector((state) =>
-    state.currencies.find((c) => c.id == state.account.currency)
+    state.currencies.find((c) => c.id == state.account.currency),
   );
   const [primaryColor, setPrimaryColor] = useState(
-    color || theme.palette.primary.main
+    color || theme.palette.numbers.red,
   );
   const [array, setArray] = useState(values || []);
 
@@ -51,7 +51,7 @@ export default function CalendarGraph({
           if (myRef.current) {
             draw(d3.select(myRef.current));
           }
-        }, 50)
+        }, 50),
       );
     }
   });
@@ -74,7 +74,7 @@ export default function CalendarGraph({
       // Listen at parent size Change
       resizeObserver.observe(myRef?.current?.parentNode);
     },
-    [array, animateLoading, values]
+    [array, animateLoading, values],
   );
 
   useEffect(() => {
@@ -106,10 +106,12 @@ export default function CalendarGraph({
           weeksCounter = Math.min(
             moment
               .duration(
-                moment(array[array.length - 1].date).diff(moment(array[0].date))
+                moment(array[array.length - 1].date).diff(
+                  moment(array[0].date),
+                ),
               )
               .as("weeks"),
-            52
+            52,
           );
         }
         Calendar(_svg, array, {
@@ -117,10 +119,11 @@ export default function CalendarGraph({
           y: (value) => value.amount,
           width: +_svg._groups[0][0]?.parentNode?.clientWidth,
           cellSize: Math.min((52 * 10) / weeksCounter, 10), // if 52 then 10.
-          colors: d3.interpolateRgb.gamma(2.2)(
-            d3.color(`${primaryColor}`),
-            d3.color(`${primaryColor}20`)
-          ),
+          // 4 intensity steps of the series color (t=0 strongest)
+          colors: (t) => {
+            const step = Math.ceil((1 - Math.min(1, Math.max(0, t))) * 4) || 1;
+            return d3.color(`${primaryColor}`)?.copy({ opacity: step / 4 });
+          },
         });
       }
     } catch (error) {
@@ -146,7 +149,7 @@ export default function CalendarGraph({
       formatMonth = "%b", // format specifier string for months (above the chart)
       yFormat, // format specifier string for values (in the title)
       colors = d3.interpolatePiYG,
-    } = {}
+    } = {},
   ) {
     const data = [...values];
 
@@ -209,7 +212,7 @@ export default function CalendarGraph({
     const max = d3.quantile(
       Y.filter((t) => t != 0),
       quantile,
-      Math.abs
+      Math.abs,
     );
     const color = d3.scaleSequential([-max, 0], colors).unknown("none");
 
@@ -222,7 +225,7 @@ export default function CalendarGraph({
       title = (i) =>
         `${formatDate(X[i])}\n${amountWithCurrencyToString(
           Y[i],
-          selectedCurrency
+          selectedCurrency,
         )}`;
     } else if (title !== null) {
       const T = d3.map(data, title);
@@ -277,7 +280,7 @@ export default function CalendarGraph({
       X[years[years.length - 1][1][years[years.length - 1][1].length - 1]];
     const padding_for_last_row = timeWeek.count(
       moment(date_end_last_row).subtract(monthPerLine, "months").toDate(),
-      earliest.toDate()
+      earliest.toDate(),
     );
 
     /* * * * * * * * * * * * * * * * * *
@@ -293,7 +296,7 @@ export default function CalendarGraph({
       .attr("viewBox", [0, 0, width, height * years.length])
       .attr(
         "style",
-        "max-width: 100%; min-width: 100%; height: auto; height: intrinsic;"
+        "max-width: 100%; min-width: 100%; height: auto; height: intrinsic;",
       )
       .attr("font-family", "sans-serif")
       .attr("font-size", 10);
@@ -314,7 +317,7 @@ export default function CalendarGraph({
       .attr("y", -5)
       .attr("font-weight", "bold")
       .attr("text-anchor", "end")
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary))
+      .attr("fill", (i) => "var(--text-secondary-color)")
       .text(([key]) => key);
 
     // Display M, T, W, T, F, S, S for a year
@@ -328,7 +331,7 @@ export default function CalendarGraph({
       .attr("y", (i) => (countDay(i) + 0.5) * cellSize)
       .attr("dy", "0.31em")
       .text(formatDay)
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary));
+      .attr("fill", (i) => "var(--text-secondary-color)");
 
     // FOR EACH CELL WITHIN A YEAR
     // Loop for each cell within a year container
@@ -341,7 +344,7 @@ export default function CalendarGraph({
       .data(
         weekday === "weekday"
           ? ([, I]) => I.filter((i) => ![0, 6].includes(X[i].getUTCDay()))
-          : ([, I]) => I
+          : ([, I]) => I,
       )
       .join("rect")
       .attr("width", cellSize - 1)
@@ -362,12 +365,11 @@ export default function CalendarGraph({
         return x;
       })
       .attr("y", (i) => countDay(X[i].getUTCDay()) * cellSize + 0.5)
-      .attr("fill", (i) => {
-        // We define a lighter color for empty cell
-        if (animateLoading) {
-          return d3.color(`${theme.palette.divider}`);
-        } else if (Y[i] === 0) {
-          return d3.color(`${primaryColor}12`);
+      .attr("rx", 4)
+      .style("fill", (i) => {
+        // Empty cells use the elevated surface
+        if (animateLoading || Y[i] === 0) {
+          return "var(--elevated-color)";
         }
         return color(Y[i]);
       })
@@ -411,7 +413,7 @@ export default function CalendarGraph({
           onClick(
             event.target.dataset.year,
             event.target.dataset.month,
-            event.target.dataset.date
+            event.target.dataset.date,
           );
         }
         event.preventDefault();
@@ -433,7 +435,7 @@ export default function CalendarGraph({
       .filter((d, i) => i)
       .append("path")
       .attr("fill", "none")
-      .attr("stroke", d3.color(theme.palette.background.paper)) // "#fff"
+      .attr("stroke", "var(--paper-color)")
       .attr("stroke-width", 3)
       .attr("d", (t, forloop_counter) => {
         // Warning, t is the second month of the year
@@ -506,7 +508,7 @@ export default function CalendarGraph({
           return formatMonth(d);
         }
       })
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary));
+      .attr("fill", (i) => "var(--text-secondary-color)");
 
     return Object.assign(svg.node(), { scales: { color } });
   }
@@ -522,13 +524,13 @@ export default function CalendarGraph({
       <span
         onTouchEnd={(event) => {
           const el = Array.from(
-            myRef.current.getElementsByClassName("selected")
+            myRef.current.getElementsByClassName("selected"),
           );
           if (el && el.length) {
             onClick(
               el[0].dataset.year,
               el[0].dataset.month,
-              el[0].dataset.date
+              el[0].dataset.date,
             );
           }
         }}
@@ -546,11 +548,11 @@ export default function CalendarGraph({
     timeoutId.push(
       setTimeout(() => {
         Array.from(myRef.current.getElementsByClassName("selected")).forEach(
-          (e) => e.classList.remove("selected")
+          (e) => e.classList.remove("selected"),
         );
         setAnchorEl(event.target);
         setTextContent(c);
-      }, delay / 2)
+      }, delay / 2),
     );
     timeoutId.push(
       setTimeout(() => {
@@ -558,7 +560,7 @@ export default function CalendarGraph({
           event.target.classList.add("selected");
         }
         setIsOpen(true);
-      }, delay)
+      }, delay),
     );
   };
 
@@ -568,7 +570,7 @@ export default function CalendarGraph({
       timeoutId = [];
     }
     Array.from(myRef.current.getElementsByClassName("selected")).forEach((e) =>
-      e.classList.remove("selected")
+      e.classList.remove("selected"),
     );
     setIsOpen(false);
   };

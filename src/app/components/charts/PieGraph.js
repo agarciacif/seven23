@@ -3,7 +3,7 @@
  * which incorporates components provided by Material-UI.
  */
 import * as d3 from "d3";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useD3 } from "../../hooks/useD3";
 
 const LOADING_VALUES = [
@@ -12,22 +12,18 @@ const LOADING_VALUES = [
   { expenses: 10 },
   { expenses: 31 },
 ];
-const LOADING_COLORS = d3.scaleOrdinal([
-  "#EEEEEE",
-  "#E0E0E0",
-  "#BDBDBD",
-  "#E8E8E8",
-]);
+const CATEGORICAL = [1, 2, 3, 4, 5, 6].map((i) => `var(--cat-${i})`);
 
 const MARGIN = { top: 0, right: 0, bottom: 0, left: 0 };
-
-const COLORS = d3.scaleOrdinal(["#C5CAE9", "#9FA8DA", "#7986CB", "#5C6BC0"]);
 
 export default function PieGraph({
   values,
   isLoading = false,
   ratio = "100%",
+  centerLabel,
+  centerValue,
 }) {
+  const uid = "pie" + useId().replace(/:/g, "");
   // SVG markup
   let width = null;
   let height = null;
@@ -47,7 +43,7 @@ export default function PieGraph({
           if (myRef.current) {
             draw(d3.select(myRef.current));
           }
-        }, 50)
+        }, 50),
       );
     }
   });
@@ -77,7 +73,7 @@ export default function PieGraph({
         console.error(error);
       }
     },
-    [array, animateLoading]
+    [array, animateLoading, centerLabel, centerValue],
   );
 
   useEffect(() => {
@@ -99,7 +95,7 @@ export default function PieGraph({
       return;
     }
 
-    _svg.selectAll("g").remove();
+    _svg.selectAll("g,defs").remove();
 
     width = +_svg._groups[0][0].clientWidth - MARGIN.left - MARGIN.right;
     height = +_svg._groups[0][0].clientHeight - MARGIN.top - MARGIN.bottom;
@@ -119,45 +115,76 @@ export default function PieGraph({
     const pie = d3
       .pie()
       .sort(null)
+      .padAngle((3 * Math.PI) / 180)
       .value(function (d) {
         return d.expenses > 0 ? d.expenses : d.expenses * -1;
       });
 
-    let path = d3
+    const outer = radius - 10;
+    const path = d3
       .arc()
-      .outerRadius(radius - 10)
-      .innerRadius(0);
+      .outerRadius(outer)
+      .innerRadius(outer - 10)
+      .cornerRadius(5);
 
-    let label = d3
-      .arc()
-      .outerRadius(radius - 40)
-      .innerRadius(radius - 40);
+    const slices = pie(animateLoading ? LOADING_VALUES : array);
+    const colorOf = (d, i) =>
+      animateLoading
+        ? "var(--elevated-color)"
+        : d.data.color || CATEGORICAL[i % CATEGORICAL.length];
 
-    let arc = localGraph
+    // Radial halo behind, from the dominant slice color
+    if (slices.length) {
+      const dominant = slices.reduce((m, s) => (s.value > m.value ? s : m));
+      const halo = _svg
+        .append("defs")
+        .append("radialGradient")
+        .attr("id", `${uid}-halo`);
+      const hc = colorOf(dominant, slices.indexOf(dominant));
+      halo
+        .append("stop")
+        .attr("offset", "0%")
+        .style("stop-color", hc)
+        .style("stop-opacity", animateLoading ? 0 : 0.15);
+      halo
+        .append("stop")
+        .attr("offset", "100%")
+        .style("stop-color", hc)
+        .style("stop-opacity", 0);
+      localGraph
+        .append("circle")
+        .attr("r", radius)
+        .attr("fill", `url(#${uid}-halo)`);
+    }
+
+    localGraph
       .selectAll(".arc")
-      .data(pie(animateLoading ? LOADING_VALUES : array))
+      .data(slices)
       .enter()
-      .append("g")
-      .attr("class", "arc");
-
-    arc
       .append("path")
+      .attr("class", "arc")
       .attr("d", path)
-      .attr("fill", function (d) {
-        return animateLoading
-          ? LOADING_COLORS(d.data.expenses)
-          : COLORS(d.data.expenses);
-      });
+      .style("fill", colorOf);
 
-    arc
-      .append("text")
-      .attr("transform", function (d) {
-        return "translate(" + label.centroid(d) + ")";
-      })
-      .attr("dy", "0.35em")
-      .text(function (d) {
-        return d.data ? d.data.name : "";
-      });
+    if (!animateLoading && (centerLabel || centerValue)) {
+      const g = localGraph.append("g").attr("text-anchor", "middle");
+      if (centerLabel) {
+        g.append("text")
+          .text(centerLabel)
+          .attr("y", centerValue ? -14 : 0)
+          .attr("font-size", 15)
+          .attr("fill", "var(--text-secondary-color)");
+      }
+      if (centerValue) {
+        g.append("text")
+          .text(centerValue)
+          .attr("y", centerLabel ? 20 : 8)
+          .attr("font-size", Math.max(16, Math.min(32, outer / 3)))
+          .attr("font-weight", 700)
+          .attr("fill", "var(--text-color)")
+          .style("font-variant-numeric", "tabular-nums");
+      }
+    }
   };
 
   return <svg ref={myRef} style={{ width: "100%", height: "100%" }}></svg>;
